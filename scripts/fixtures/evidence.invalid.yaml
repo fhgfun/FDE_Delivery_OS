@@ -1,0 +1,38 @@
+# 负向样例证据索引。
+schema_version: fde.evidence-index/v1
+
+evidence:
+  - id: ev.meeting
+    type: evidence.meeting_confirmation
+    title: 会议记录
+    owner: demo
+    captured_at: 2026-11-02
+    fields:
+      date: 2026-11-02
+      participants: [demo]
+      owner: demo
+      # 缺少 decision
+      quotes:
+        - 真实存在的一句话
+
+  - id: ev.it
+    type: evidence.it_inventory_export
+    title: 系统清单
+    owner: demo
+    captured_at: 2026-11-02
+    fields:
+      exported_at: 2026-11-02
+      source_system: demo
+      owner: demo
+      file_hash: abc
+
+  - id: ev.access
+    type: evidence.access_record
+    title: 权限记录
+    owner: demo
+    captured_at: 2026-11-02
+    fields:
+      date: 2026-11-02
+      environment: demo
+      account_scope: demo
+      approver: demo

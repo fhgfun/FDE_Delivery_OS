@@ -1,0 +1,121 @@
+# 负向样例：故意包含多类结构问题，用于验证 LINT-01 的检出能力。
+# 预期：npm run lint:fixture 以 0 退出，并打印 errors。
+schema_version: fde.method-pack/v1
+
+pack:
+  id: fixture-invalid
+  name: 负向样例
+  version: "1.0"                    # 非法 semver
+  status: published
+  owner: { id: demo, name: 样例 }
+  contributors: [demo]
+  scope: [fixture]
+  changelog:
+    - version: "1.0"
+      date: 2026-12-04
+      changes: [用于验证 LINT-01 能否检出问题]
+
+taxonomy:
+  groups:
+    - id: group.one
+      name: 分组
+      stages: [stage.missing]       # 悬挂引用
+  roles:
+    - id: role.a
+      name: 角色
+      responsibilities: [测试]
+
+execution:
+  mode: sequential
+  workstreams: [demo]
+  dependencies:
+    - { from: stage.one, to: stage.two, type: finish-to-start, optional: false }
+    - { from: stage.two, to: stage.one, type: finish-to-start, optional: false }   # 依赖环
+
+principles:
+  - id: principle.a
+    statement: 示例准则
+    rationale: 示例理由
+    applies_to: [stage.one]
+
+metrics:
+  - id: metric.m
+    name: 指标
+    unit: ratio
+    definition: 示例指标
+    formula: "metric.not_defined * 2"        # 悬挂指标引用
+
+evidence_types:
+  - id: evidence.e
+    name: 证据
+    required_fields: [owner]
+
+artifact_types:
+  - id: artifact.a
+    name: 产出
+    format: markdown
+    required_fields: [owner]
+    derived_from: [evidence.missing]         # 悬挂证据引用
+
+methods:
+  - id: method.m
+    name: 方法
+    category: demo
+    intent: 示例方法
+    steps: [一步]
+    inputs: [artifact.missing]               # 悬挂产出引用
+    outputs: [artifact.a]
+    applicable_stages: [stage.one]
+
+stages:
+  - id: stage.one
+    order: 1
+    group: group.one
+    name: 阶段一
+    short: 一
+    objective: 示例
+    owner_role: role.a
+    flow: [流程]
+    activities: [活动]
+    inputs: []
+    methods: [method.m]
+    outputs: [artifact.a]
+    gates:
+      - id: gate.a
+        label: 缺少规则与证据的关卡      # 缺 rule / required_evidence
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.a
+  - id: stage.two
+    order: 2
+    group: group.one
+    name: 阶段二
+    short: 二
+    objective: 示例
+    owner_role: role.a
+    flow: [流程]
+    activities: [活动]
+    inputs: []
+    methods: []
+    outputs: [artifact.a]
+    gates:
+      - id: gate.b
+        label: 规则是自然语言的关卡
+        rule: "确认完成"                     # 不可求值
+        required_evidence: [evidence.missing]  # 悬挂证据
+        blocking: true
+        waiver: { allowed: true }            # 缺 approver
+        checked_by: role.a
+  - id: stage.one                            # 重复 ID
+    order: 3
+    group: group.one
+    name: 阶段一重复
+    short: 一
+    objective: 示例
+    owner_role: role.a
+    flow: [流程]
+    activities: [活动]
+    inputs: []
+    methods: []
+    outputs: [artifact.a]
+    gates: []                                # 空关卡

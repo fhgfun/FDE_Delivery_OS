@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 本地环境变量与实际 MCP 配置
+.env
+.env.*
+.trae/mcp.json
+
+# 构建与临时产物
+dist/
+coverage/
+*.zip
+.uploads/
+
+# 本地模型与向量缓存
+.cache/
+
+# 原始材料、网站构建数据与用户项目
+intake/
+public/data/
+data/engagements/*
+!data/engagements/demo-xinglan-retail/
+!data/engagements/demo-xinglan-retail/**
+
+# 生成的知识笔记、索引和嵌入缓存；公开 samples 保留
+data/knowledge/notes/
+data/knowledge/index.yaml
+data/knowledge/embedding-cache.json

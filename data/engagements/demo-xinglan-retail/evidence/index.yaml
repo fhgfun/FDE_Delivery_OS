@@ -1,0 +1,366 @@
+# 虚构演示证据索引。所有材料与数值均为虚构演示数据，不是真实客户文件或项目结果。
+
+schema_version: fde.evidence-index/v1
+is_demo: true
+demo_notice: 本索引及关联文件仅用于虚构演示，不可作为真实客户成果或生产验收证明。
+
+evidence:
+  - id: ev.meeting-2026-11-18
+    type: evidence.meeting_confirmation
+    title: 首个 MVP 范围确认会
+    owner: li-min
+    captured_at: 2026-11-18
+    file: files/2026-11-18-meeting.md
+    fields:
+      date: 2026-11-18
+      participants: [陈总（数字化中心）, 张敏（客服主管）, 李敏, 演示负责人]
+      decision: 确定客服知识问答为首个 MVP，要求 12 月 12 日前完成阶段三
+      owner: 李敏
+      quotes:
+        - 确定客服知识问答为首个 MVP，要求 12 月 12 日前完成阶段三。
+
+  - id: ev.interview-cs-2026-11-05
+    type: evidence.interview_note
+    title: 客服主管访谈
+    owner: li-min
+    captured_at: 2026-11-05
+    file: files/2026-11-05-cs-interview.md
+    fields:
+      date: 2026-11-05
+      interviewee: 张敏（客服主管）
+      interviewer: 李敏
+      source_file: files/2026-11-05-cs-interview.md
+      quotes:
+        - 我们每天大概有 120 通是问退款政策的，政策其实没变，但客户就是不相信。
+        - 新品资料一般要三到五天才能同步到知识库，这段时间客服只能凭经验回答。
+
+  - id: ev.process-walkthrough-2026-11-08
+    type: evidence.process_walkthrough
+    title: 客服工单流程走查
+    owner: li-min
+    captured_at: 2026-11-08
+    file: files/2026-11-08-process-walkthrough.md
+    fields:
+      date: 2026-11-08
+      role: 客服专员
+      steps: [受理工单, 判断问题类型, 检索知识库, 回复客户, 记录工单摘要]
+      operator: 张敏
+
+  - id: ev.it-inventory-2026-11-10
+    type: evidence.it_inventory_export
+    title: 客服相关系统与接口清单
+    owner: zhou-hang
+    captured_at: 2026-11-10
+    file: files/2026-11-10-it-inventory.md
+    fields:
+      exported_at: 2026-11-10
+      source_system: 客服工单系统 / OA / 产品知识库
+      owner: 周航
+      file_hash: sha256:demo-3f9c1a
+
+  - id: ev.access-2026-11-11
+    type: evidence.access_record
+    title: 验证环境与只读账号开通
+    owner: zhou-hang
+    captured_at: 2026-11-11
+    file: files/2026-11-11-access.md
+    fields:
+      date: 2026-11-11
+      environment: 验证环境
+      account_scope: 工单与知识库只读
+      approver: 陈总（数字化中心）
+
+  - id: ev.metric-baseline-2026-11-12
+    type: evidence.metric_snapshot
+    title: 客服工时与处理效率基线
+    owner: li-min
+    captured_at: 2026-11-12
+    file: files/2026-11-12-metric-baseline.md
+    fields:
+      metric_id: metric.labor_month
+      value: 4.5
+      unit: score
+      captured_at: 2026-11-12
+      source_system: 工单系统导出 + 排班表
+      owner: 李敏
+
+  - id: ev.roi-2026-11-20
+    type: evidence.roi_worksheet
+    title: 客服知识问答 ROI 测算
+    owner: li-min
+    captured_at: 2026-11-20
+    file: files/2026-11-20-roi.md
+    fields:
+      benefit_source: 首年节省人工 86 万元（客服工时 × 单价）
+      investment_source: 建设与首年运营合计 42 万元
+      owner: 李敏
+      updated_at: 2026-11-20
+      quotes:
+        - 按首年收益 86 万、投入 42 万测算，ROI 为 104.8%。
+
+  - id: ev.access-stage3-2026-11-25
+    type: evidence.access_record
+    title: 阶段三数据源接入与权限开通
+    owner: zhou-hang
+    captured_at: 2026-11-25
+    file: files/2026-11-25-stage3-access.md
+    fields:
+      date: 2026-11-25
+      environment: 验证环境
+      account_scope: 工单、产品知识库、退款政策文档
+      approver: 陈总（数字化中心）
+
+  - id: ev.metric-scoring-2026-11-27
+    type: evidence.metric_snapshot
+    title: 虚构演示五条件与六指标评分快照
+    owner: li-min
+    captured_at: 2026-11-27
+    file: files/2026-11-27-scoring.md
+    is_demo: true
+    fields:
+      metric_id: metric.condition_score
+      value: 4.2
+      unit: score
+      captured_at: 2026-11-27
+      source_system: 虚构演示评分工作坊
+      owner: 李敏
+      scores:
+        labor_month: 4.5
+        efficiency: 4.2
+        accuracy: 4.0
+        cost: 3.8
+        value: 4.6
+        difficulty: 2.0
+      condition_scores: [4.5, 4.0, 4.0, 4.5, 4.0]
+      quotes:
+        - 五条件评分分别为 4.5、4.0、4.0、4.5、4.0，平均满足度为 4.2 分。
+        - 六项评分依次为人工 4.5、效率 4.2、准确 4.0、成本 3.8、价值 4.6、难度 2.0。
+        - 场景价值分=(4.5+4.2+4.0+3.8+4.6)÷5=4.22。
+        - 场景可行性分=(6-2.0)×0.3+4.2×0.7=4.14。
+        - 场景优先级=4.22×0.65+4.14×0.35=4.192。
+
+  - id: ev.cleaning-2026-12-04
+    type: evidence.cleaning_log
+    title: 虚构演示六步清洗日志
+    owner: zhou-hang
+    captured_at: 2026-12-04
+    file: files/2026-12-04-cleaning-log.md
+    is_demo: true
+    fields:
+      step: [解析, 清理, 语义切分, 补齐元数据, 统一标准, 标记权限]
+      completed_at: 2026-12-04
+      operator: 周航
+      input_file_hash: sha256:fictional-demo-cleaning-input-v1
+      quotes:
+        - 六步清洗均已完成，完成率=6÷6=1.00。
+        - 纳入知识库的 100 份文档均保留来源与版本，其中 18 份 2024 年前版本已在虚构演示中清理。
+
+  - id: ev.permission-audit-2026-12-05
+    type: evidence.permission_audit
+    title: 虚构演示知识权限审计
+    owner: zhou-hang
+    captured_at: 2026-12-05
+    file: files/2026-12-05-permission-audit.md
+    is_demo: true
+    fields:
+      exported_at: 2026-12-05
+      scope: 100 份虚构演示知识文档与 12 条越权测试用例
+      operator: 周航
+      file_hash: sha256:fictional-demo-permission-audit-v1
+      quotes:
+        - 本次虚构审计覆盖 100 份文档，已标记 100 份，权限标记覆盖率=100÷100=1.00。
+        - 12 条虚构越权用例均被拦截，不据此宣称真实生产安全结果。
+
+  - id: ev.metric-knowledge-2026-12-05
+    type: evidence.metric_snapshot
+    title: 虚构演示知识覆盖率快照
+    owner: zhou-hang
+    captured_at: 2026-12-05
+    file: files/2026-12-05-knowledge-coverage.md
+    is_demo: true
+    fields:
+      metric_id: metric.knowledge_coverage_rate
+      value: 0.92
+      unit: ratio
+      captured_at: 2026-12-05
+      source_system: 虚构演示知识检索验收集
+      owner: 周航
+      quotes:
+        - 100 个验收问题中 92 个可检索到正确知识条目，知识覆盖率=92÷100=0.92。
+
+  - id: ev.architecture-review-2026-12-06
+    type: evidence.architecture_review
+    title: 虚构演示九层架构与模型路由评审
+    owner: zhou-hang
+    captured_at: 2026-12-06
+    file: files/2026-12-06-architecture-review.md
+    is_demo: true
+    fields:
+      date: 2026-12-06
+      participants: [陈总（数字化中心）, 周航, 陈珂, 王锐]
+      decision: 通过虚构演示九层架构、模型路由与 Agent/Workflow 选型
+      owner: 周航
+      quotes:
+        - 演示架构评审决定采用混合部署与统一模型服务层，静态知识走 RAG，实时工单状态走受控 API。
+        - 演示方案选择固定步骤走 Workflow，需要动态判断的故障转交走 Agent，并保留人工确认。
+
+  - id: ev.security-architecture-2026-12-07
+    type: evidence.security_review
+    title: 虚构演示工具权限与安全边界评审
+    owner: zhou-hang
+    captured_at: 2026-12-07
+    file: files/2026-12-07-security-review.md
+    is_demo: true
+    fields:
+      date: 2026-12-07
+      reviewer: 周航
+      findings: [知识检索按角色过滤, 工具权限由业务系统校验, 敏感写操作保留人工确认, 失败请求不绕过权限重试]
+      decision: 通过虚构演示安全边界评审，生产上线审批仍未完成
+      quotes:
+        - 工具调用仅携带业务系统分配的演示权限范围，越权请求由业务系统拒绝并记录审计日志。
+        - 本次仅通过虚构演示设计评审，不代表真实生产安全验收或上线批准。
+
+  - id: ev.test-e2e-2026-12-08
+    type: evidence.test_record
+    title: 虚构演示端到端与失败路径测试
+    owner: chen-ke
+    captured_at: 2026-12-08
+    file: files/2026-12-08-e2e-test.md
+    is_demo: true
+    fields:
+      executed_at: 2026-12-08
+      case_set: 24 条主流程与 8 条失败路径虚构演示用例
+      passed: 32
+      failed: 0
+      operator: 陈珂
+      quotes:
+        - 24 条虚构主流程与 8 条失败路径用例全部通过，失败请求可重试或转人工。
+
+  - id: ev.test-internal-2026-12-09
+    type: evidence.test_record
+    title: 虚构演示内测记录
+    owner: chen-ke
+    captured_at: 2026-12-09
+    file: files/2026-12-09-internal-test.md
+    is_demo: true
+    fields:
+      executed_at: 2026-12-09
+      case_set: 客服知识问答与工单摘要虚构内测集 v1
+      passed: 40
+      failed: 0
+      operator: 陈珂
+      quotes:
+        - 内测 40 条用例全部通过，失败 0 条，未关闭 P0 缺陷为 0。
+
+  - id: ev.uat-2026-12-10
+    type: evidence.uat_record
+    title: 虚构演示现场 UAT 记录
+    owner: wang-rui
+    captured_at: 2026-12-10
+    file: files/2026-12-10-uat.md
+    is_demo: true
+    fields:
+      date: 2026-12-10
+      participants: [张敏（客服主管）, 王锐, 陈珂, 75 名虚构试点客服]
+      cases: 100
+      passed: 93
+      owner: 王锐
+      quotes:
+        - 100 条验收问答中 93 条判定正确，答案准确率=93÷100=0.93。
+        - 60 次端到端请求的 P95 响应延迟为 2180 ms，低于 2500 ms 门槛。
+        - 75 名试点客服中 48 名实际采纳 AI 建议，采纳率=48÷75=0.64。
+        - 现场验证期间未关闭 P0 缺陷为 0，四项门槛均通过，建议仅进入上线准备阶段。
+
+  - id: ev.use-case-intake-2026-10-08
+    type: evidence.use_case_intake
+    title: 虚构演示用例准入评定
+    owner: li-min
+    captured_at: 2026-10-08
+    file: files/2026-10-08-use-case-intake.md
+    is_demo: true
+    fields:
+      assessed_at: 2026-10-08
+      assessed_by: 李敏
+      solution_route: agent
+      verdict: advance
+      agent_shaped: true
+      ready_to_build: true
+      quotes:
+        - 退款与新品问题需要读政策、判断上下文并调用工单系统，步骤无法完全预定义，判定为 Agent 形态。
+        - 工单与知识库只读账号、客服主管每周 2 小时、安全评审排期均已确认，具备开工条件。
+
+  - id: ev.acceptance-signoff-2026-11-30
+    type: evidence.acceptance_signoff
+    title: 虚构演示验收标准签认
+    owner: demo.fde
+    captured_at: 2026-11-30
+    file: files/2026-11-30-acceptance-signoff.md
+    is_demo: true
+    fields:
+      agreed_at: 2026-11-30
+      participants: [陈总（数字化中心）, 张敏（客服主管）, 李敏, 周航]
+      criteria_version: "1.0"
+      scope: 客服知识问答与工单摘要首期 MVP
+      quotes:
+        - 双方同意以答案准确率不低于 90%、P95 不高于 2500 ms、采纳率不低于 60% 作为上线验收线。
+        - 验收口径在 12 月 9 日锁定，之后变更需重新签认并记录版本。
+
+  - id: ev.eval-dataset-demo-v1
+    type: evidence.eval_dataset
+    title: 虚构演示冻结评测集 v1.0
+    owner: chen-ke
+    captured_at: 2026-12-08
+    file: ../evals/cases.yaml
+    is_demo: true
+    fields:
+      dataset_id: eval.demo-customer-service
+      version: "1.0"
+      hash: sha256:313a24682d2fd670ea6d8d2aa62e2cc372a32a8440fceab0541c98137b1d8bc5
+      frozen_at: 2026-12-08
+      owner: 陈珂
+
+  - id: ev.eval-run-demo-baseline
+    type: evidence.eval_run
+    title: 虚构演示基线运行
+    owner: chen-ke
+    captured_at: 2026-12-09
+    file: ../evals/runs/run.20261209-baseline.yaml
+    is_demo: true
+    fields:
+      run_id: run.20261209-baseline
+      dataset_version: "1.0"
+      subject_version: demo-agent@0.8.0
+      executed_at: 2026-12-09T08:00:00Z
+      metrics: { cases: 10, passed: 8, recall_at_k: 0.8, latency_p95_ms: 2400 }
+      failures: [case.004, case.008]
+
+  - id: ev.eval-run-demo-field
+    type: evidence.eval_run
+    title: 虚构演示现场验证运行
+    owner: wang-rui
+    captured_at: 2026-12-10
+    file: ../evals/runs/run.20261210-field-validation.yaml
+    is_demo: true
+    fields:
+      run_id: run.20261210-field-validation
+      dataset_version: "1.0"
+      subject_version: demo-agent@0.9.0
+      executed_at: 2026-12-10T08:00:00Z
+      metrics: { cases: 10, passed: 9, recall_at_k: 0.9, answer_accuracy: 0.93, latency_p95_ms: 2180, adoption_rate: 0.64 }
+      failures: [case.010]
+
+  - id: ev.shadow-run-demo-2026-12-10
+    type: evidence.shadow_run
+    title: 虚构演示生产影子运行
+    owner: wang-rui
+    captured_at: 2026-12-10
+    file: files/2026-12-10-uat.md
+    is_demo: true
+    fields:
+      period: { start: 2026-12-09, end: 2026-12-10 }
+      cases: 20
+      human_pass: 20
+      agent_pass: 18
+      agreement: 0.9
+      takeovers: 2
+      owner: 王锐

@@ -1,0 +1,1036 @@
+# FDE Delivery OS 方法包
+# 迁移自 public/js/seed.js（8 个阶段）与 public/js/views/playbook.js（方法卡、判断准则）。
+# 原则：只把原有内容结构化，不新增方法论主张；为关卡补充可执行规则与最低证据要求。
+
+schema_version: fde.method-pack/v1
+
+pack:
+  id: fde-delivery-os
+  name: FDE 企业 AI 应用交付方法
+  version: "0.3.0"
+  status: review                  # draft | review | published | deprecated
+  effective_from: 2026-12-13
+  supersedes: "0.2.0"
+  owner:
+    id: demo.fde
+    name: 演示负责人
+    role: fde-lead
+  contributors: [li-min, zhou-hang, chen-ke, wang-rui]
+  scope: [enterprise-ai-delivery]
+  attribution: 开源项目方法总结，非公司标准；0.2.0 参考 Anthropic FDE 团队公开流程补充用例准入与验收契约
+  changelog:
+    - version: "0.3.0"
+      date: 2026-12-13
+      changes:
+        - 新增评测集、评测运行与影子运行三类证据，关卡从"做过测试"升级为"版本化评测达标"
+        - 新增 LINT-08 评测完整性、LINT-09 验收一致性、LINT-10 发布回归
+        - 验收目标可通过 eval_metric 绑定到运行记录指标
+    - version: "0.2.0"
+      date: 2026-12-13
+      changes:
+        - 新增用例准入：是否 Agent 形态、是否具备开工条件，结论分为通过 / 延迟 / 不做
+        - 新增 ARD（Agent Requirement Document）与书面验收契约，作为诊断阶段的阻断关卡
+        - 新增原则：先排除非 Agent 方案；验收标准先签认后锁定
+    - version: "0.1.0"
+      date: 2026-12-04
+      changes:
+        - 将 8 个阶段、方法卡与判断准则迁移为可校验的方法包
+        - 为每个关卡补充可执行规则与最低证据要求
+
+taxonomy:
+  groups:
+    - id: group.clarify
+      name: 明确问题
+      stages: [stage.pain, stage.diagnosis]
+    - id: group.prepare
+      name: 准备系统
+      stages: [stage.data-access, stage.architecture]
+    - id: group.prove
+      name: 验证场景
+      stages: [stage.scenario-dev, stage.field-validation]
+    - id: group.operate
+      name: 投入运行
+      stages: [stage.launch, stage.iterate]
+  roles:
+    - id: role.business
+      name: 业务
+      responsibilities: [确认问题环节与受益方, 提供岗位与流程事实]
+    - id: role.product
+      name: 产品
+      responsibilities: [把问题落到具体场景, 设计用户使用体验]
+    - id: role.tech
+      name: 技术
+      responsibilities: [判断数据与架构可行性, 确定权限与安全边界]
+    - id: role.delivery
+      name: 交付
+      responsibilities: [现场验证效果, 负责上线与运营]
+    - id: role.fde-lead
+      name: FDE 负责人
+      responsibilities: [对交付结果负责, 决定方法版本与例外审批]
+
+execution:
+  mode: hybrid                     # sequential | parallel | hybrid
+  workstreams: [business, product, tech, delivery]
+  dependencies:
+    - { from: stage.pain, to: stage.diagnosis, type: finish-to-start, optional: false }
+    - { from: stage.diagnosis, to: stage.data-access, type: finish-to-start, optional: false }
+    - { from: stage.data-access, to: stage.architecture, type: finish-to-start, optional: false }
+    - { from: stage.data-access, to: stage.scenario-dev, type: start-to-start, optional: true }
+    - { from: stage.architecture, to: stage.scenario-dev, type: start-to-start, optional: true }
+    - { from: stage.scenario-dev, to: stage.field-validation, type: finish-to-start, optional: false }
+    - { from: stage.field-validation, to: stage.launch, type: finish-to-start, optional: false }
+    - { from: stage.launch, to: stage.iterate, type: finish-to-start, optional: false }
+
+principles:
+  - id: principle.pain-to-action
+    statement: 痛点必须落到岗位与动作层
+    rationale: “提升运营效率”这类表述无法验证，也无法估算 ROI
+    applies_to: [stage.pain, stage.diagnosis]
+    violation_hint: 出现不可量化的目标表述
+  - id: principle.data-quality
+    statement: 数据质量决定 AI 成败的一半以上
+    rationale: 可靠输出依赖准确、完整、及时的业务数据
+    applies_to: [stage.data-access, stage.field-validation]
+    violation_hint: 用演示数据代替真实数据做验收
+  - id: principle.unblock-first
+    statement: 先解决造成阻塞的那一环
+    rationale: 数据分散先治理数据，接口不通先补接口
+    applies_to: [stage.diagnosis, stage.data-access]
+    violation_hint: 同时铺开多个改造点，没有主阻塞项
+  - id: principle.value-before-deployment
+    statement: 先验证业务价值，再决定部署边界
+    rationale: 避免为了技术而技术，把部署方式讨论前置
+    applies_to: [stage.diagnosis, stage.architecture]
+    violation_hint: 先选模型或部署形态，再补业务论证
+  - id: principle.field-test-redefines
+    statement: 现场验证的结果可能要求重新定义最初的问题
+    rationale: 真实用户与真实数据会暴露调研阶段的假设错误
+    applies_to: [stage.field-validation, stage.iterate]
+    violation_hint: 把验证结果只当成 bug 清单，不回头修正问题定义
+  - id: principle.simplest-solution-first
+    statement: 先排除非 Agent 方案，再讨论 Agent
+    rationale: 确定性流程用代码、优化问题用求解器、预测用模型往往成本更低且更稳定；
+      把规则能写清的任务做成 Agent 是常见失败
+    applies_to: [stage.pain, stage.diagnosis]
+    violation_hint: 没有说明为什么 Workflow、代码或现成产品不够用
+  - id: principle.acceptance-locked
+    statement: 验收标准要先书面签认，再锁定，再上线
+    rationale: 验收门槛在开工后不断变化，是上线延期最常见的原因；先签认再用证据核对，
+      上线决策才能近乎机械执行
+    applies_to: [stage.diagnosis, stage.field-validation, stage.launch]
+    violation_hint: 上线前一周才第一次和风险、合规确认验收口径
+
+metrics:
+  - id: metric.labor_month
+    name: 人工成本评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示越节省人工
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.efficiency_score
+    name: 处理效率评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示处理越快
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.accuracy_score
+    name: 准确率评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示越准确
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.cost_score
+    name: 系统成本评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示成本越可控
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.value_score
+    name: 业务价值评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示业务价值越大
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.difficulty_score
+    name: 实施难度评分
+    unit: score
+    definition: 六指标之一，1–5 分，越高表示越难落地
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.condition_score
+    name: 五条件满足度
+    unit: score
+    definition: 数据、连接、格式、规则、自动化五项条件的平均满足度，1–5 分
+    aggregation: avg
+    source_required: true
+    staleness_days: 180
+  - id: metric.benefit
+    name: 预期年收益
+    unit: 万元/年
+    definition: 场景上线后预计每年产生的可量化收益
+    source_required: true
+    staleness_days: 180
+  - id: metric.investment
+    name: 总投入
+    unit: 万元
+    definition: 场景建设与首年运营的总投入
+    source_required: true
+    staleness_days: 180
+  - id: metric.roi
+    name: ROI
+    unit: percent
+    definition: 按预期收益与总投入计算的回报率
+    formula: "((metric.benefit - metric.investment) / metric.investment) * 100"
+    inputs: [metric.benefit, metric.investment]
+    precision: 0.1
+    source_required: true
+  - id: metric.scenario_value
+    name: 场景价值分
+    unit: score
+    definition: 六指标中剔除难度后的五项价值指标平均值
+    formula: "(metric.labor_month + metric.efficiency_score + metric.accuracy_score + metric.cost_score + metric.value_score) / 5"
+    inputs: [metric.labor_month, metric.efficiency_score, metric.accuracy_score, metric.cost_score, metric.value_score]
+    source_required: true
+  - id: metric.scenario_feasibility
+    name: 场景可行性分
+    unit: score
+    definition: 五条件满足度与实施难度反向计分的加权结果
+    formula: "((6 - metric.difficulty_score) * 0.3) + (metric.condition_score * 0.7)"
+    inputs: [metric.difficulty_score, metric.condition_score]
+    source_required: true
+  - id: metric.scenario_priority
+    name: 场景优先级
+    unit: score
+    definition: 价值分与可行性分的加权结果，用于确定首个 MVP
+    formula: "(metric.scenario_value * 0.65) + (metric.scenario_feasibility * 0.35)"
+    inputs: [metric.scenario_value, metric.scenario_feasibility]
+    source_required: true
+  - id: metric.cleaning_completion_rate
+    name: 六步清洗完成率
+    unit: ratio
+    definition: 已完成清洗步骤数除以 6
+    source_required: true
+    staleness_days: 30
+  - id: metric.permission_coverage_rate
+    name: 权限标记覆盖率
+    unit: ratio
+    definition: 已标记权限的文档数除以纳入知识库的文档总数
+    source_required: true
+    staleness_days: 30
+  - id: metric.knowledge_coverage_rate
+    name: 知识覆盖率
+    unit: ratio
+    definition: 已覆盖验收问题的知识条目数除以验收问题总数
+    source_required: true
+    staleness_days: 30
+  - id: metric.answer_accuracy
+    name: 答案准确率
+    unit: ratio
+    definition: 验收用例中答案正确的比例
+    source_required: true
+    staleness_days: 30
+  - id: metric.p95_latency_ms
+    name: P95 响应延迟
+    unit: ms
+    definition: 95 分位端到端响应时间
+    source_required: true
+    staleness_days: 7
+  - id: metric.adoption_rate
+    name: 业务采纳率
+    unit: ratio
+    definition: 试点用户中实际采纳 AI 建议的比例
+    source_required: true
+    staleness_days: 7
+  - id: metric.p0_defect_count
+    name: P0 缺陷数
+    unit: count
+    definition: 未关闭的 P0 级缺陷数量
+    source_required: true
+    staleness_days: 7
+
+evidence_types:
+  - id: evidence.interview_note
+    name: 访谈纪要
+    required_fields: [date, interviewee, interviewer, source_file, quotes]
+  - id: evidence.meeting_confirmation
+    name: 会议确认记录
+    required_fields: [date, participants, decision, owner]
+  - id: evidence.process_walkthrough
+    name: 流程走查记录
+    required_fields: [date, role, steps, operator]
+  - id: evidence.it_inventory_export
+    name: 系统与接口清单导出
+    required_fields: [exported_at, source_system, owner, file_hash]
+  - id: evidence.access_record
+    name: 环境与权限开通记录
+    required_fields: [date, environment, account_scope, approver]
+  - id: evidence.metric_snapshot
+    name: 指标快照
+    required_fields: [metric_id, value, unit, captured_at, source_system, owner]
+  - id: evidence.roi_worksheet
+    name: ROI 测算表
+    required_fields: [benefit_source, investment_source, owner, updated_at]
+  - id: evidence.cleaning_log
+    name: 清洗过程日志
+    required_fields: [step, completed_at, operator, input_file_hash]
+  - id: evidence.permission_audit
+    name: 权限审计导出
+    required_fields: [exported_at, scope, operator, file_hash]
+  - id: evidence.knowledge_update_log
+    name: 知识更新记录
+    required_fields: [updated_at, changed_docs, reviewer]
+  - id: evidence.architecture_review
+    name: 架构评审记录
+    required_fields: [date, participants, decision, owner]
+  - id: evidence.security_review
+    name: 安全评审记录
+    required_fields: [date, reviewer, findings, decision]
+  - id: evidence.test_record
+    name: 测试记录
+    required_fields: [executed_at, case_set, passed, failed, operator]
+  - id: evidence.uat_record
+    name: UAT 记录
+    required_fields: [date, participants, cases, passed, owner]
+  - id: evidence.launch_approval
+    name: 上线审批
+    required_fields: [date, approver, scope, rollback_plan]
+  - id: evidence.monitoring_snapshot
+    name: 监控快照
+    required_fields: [captured_at, dashboards, alert_rules, owner]
+  - id: evidence.training_record
+    name: 培训记录
+    required_fields: [date, audience, materials, trainer]
+  - id: evidence.usage_analytics
+    name: 使用数据分析
+    required_fields: [period, metrics, source_system, owner]
+  - id: evidence.use_case_intake
+    name: 用例准入评定记录
+    required_fields: [assessed_at, assessed_by, solution_route, verdict, agent_shaped, ready_to_build]
+  - id: evidence.acceptance_signoff
+    name: 验收标准签认记录
+    required_fields: [agreed_at, participants, criteria_version, scope]
+  - id: evidence.eval_dataset
+    name: 冻结评测集登记
+    required_fields: [dataset_id, version, hash, frozen_at, owner]
+  - id: evidence.eval_run
+    name: 评测运行记录
+    required_fields: [run_id, dataset_version, subject_version, executed_at, metrics, failures]
+  - id: evidence.shadow_run
+    name: 生产影子运行记录
+    required_fields: [period, cases, human_pass, agent_pass, agreement, takeovers, owner]
+
+artifact_types:
+  - id: artifact.pain_list
+    name: 痛点清单
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note, evidence.meeting_confirmation]
+  - id: artifact.role_responsibility
+    name: 部门与岗位职责说明
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note]
+  - id: artifact.process_map
+    name: 核心业务流程图
+    format: mermaid
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.process_walkthrough]
+  - id: artifact.it_inventory
+    name: IT 架构与系统清单
+    format: csv
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.it_inventory_export]
+  - id: artifact.ai_opportunity_list
+    name: AI 改造机会清单
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note, evidence.process_walkthrough]
+  - id: artifact.diagnosis_report
+    name: 业务流程分析报告
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note, evidence.metric_snapshot]
+  - id: artifact.data_status_report
+    name: 数据与系统现状分析
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.it_inventory_export, evidence.metric_snapshot]
+  - id: artifact.feasibility_assessment
+    name: AI 场景可行性评估
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note, evidence.metric_snapshot]
+  - id: artifact.roi_model
+    name: ROI 初步测算
+    format: xlsx
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.roi_worksheet, evidence.metric_snapshot]
+  - id: artifact.mvp_scope
+    name: 首期 MVP 范围
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.meeting_confirmation]
+  - id: artifact.data_source_inventory
+    name: 数据接入清单
+    format: csv
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.it_inventory_export]
+  - id: artifact.semantic_mapping
+    name: 字段语义映射
+    format: csv
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.it_inventory_export, evidence.interview_note]
+  - id: artifact.knowledge_base_plan
+    name: 知识库建设方案
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.cleaning_log]
+  - id: artifact.permission_matrix
+    name: 权限矩阵
+    format: csv
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.permission_audit]
+  - id: artifact.architecture_diagram
+    name: AI 系统总体架构图
+    format: mermaid
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.architecture_review]
+  - id: artifact.model_routing_plan
+    name: 模型路由方案
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.architecture_review]
+  - id: artifact.rag_agent_design
+    name: RAG / Agent 设计说明
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.architecture_review]
+  - id: artifact.agent_implementation_spec
+    name: Agent / Workflow 实现说明
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.test_record]
+  - id: artifact.integration_inventory
+    name: 系统集成清单
+    format: csv
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.it_inventory_export]
+  - id: artifact.internal_test_report
+    name: 内测报告
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.test_record]
+  - id: artifact.uat_report
+    name: UAT 验证报告
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.uat_record]
+  - id: artifact.optimization_backlog
+    name: 问题与优化清单
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.uat_record]
+  - id: artifact.launch_plan
+    name: 上线方案
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.launch_approval]
+  - id: artifact.monitoring_config
+    name: 监控告警配置
+    format: yaml
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.monitoring_snapshot]
+  - id: artifact.security_policy
+    name: 权限与安全策略
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.security_review]
+  - id: artifact.iteration_backlog
+    name: 迭代 backlog
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.usage_analytics, evidence.uat_record]
+  - id: artifact.effect_review_report
+    name: 效果评估报告
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.usage_analytics]
+  - id: artifact.scenario_expansion_plan
+    name: 场景扩展计划
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.usage_analytics]
+  - id: artifact.use_case_intake
+    name: 用例准入评定
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.use_case_intake]
+  - id: artifact.agent_requirement
+    name: ARD 需求文档
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.interview_note, evidence.process_walkthrough, evidence.use_case_intake]
+  - id: artifact.acceptance_criteria
+    name: 验收标准与签认
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.acceptance_signoff, evidence.metric_snapshot]
+  - id: artifact.eval_dataset
+    name: 评测集说明
+    format: yaml
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.eval_dataset]
+  - id: artifact.eval_report
+    name: 评测报告
+    format: markdown
+    required_fields: [owner, updated_at, source_refs]
+    derived_from: [evidence.eval_run]
+
+methods:
+  - id: method.three-line-interview
+    name: 调研：三条线追问
+    category: research
+    intent: 顺着一次真实任务，从业务负责人、一线使用者和技术专家入手，请他们演示一次完整操作
+    steps: [确认谁来做, 梳清信息怎么走, 判断谁要复核]
+    inputs: []
+    outputs: [artifact.pain_list, artifact.role_responsibility]
+    applicable_stages: [stage.pain]
+    expected_effect: 访谈纪要能直接支撑痛点清单，而不是停留在感受描述
+    pitfalls: [只访谈负责人不问一线, 没有让对方现场演示一次]
+    source_ref: public/js/views/playbook.js#L14-L19
+  - id: method.four-dimension-scan
+    name: 痛点：四维扫描
+    category: research
+    intent: 把部门痛点落到动作层，再用共同特征筛选可 AI 化的环节
+    steps: [按四部门收集痛点, 判断是否重复执行, 判断是否有知识来源, 判断耗时能否量化]
+    inputs: [artifact.pain_list]
+    outputs: [artifact.ai_opportunity_list]
+    applicable_stages: [stage.pain, stage.diagnosis]
+    expected_effect: 机会清单只保留可验证、可量化的环节
+    pitfalls: [把宽泛目标直接当开发依据, 忽略耗时无法量化的场景]
+    source_ref: public/js/views/playbook.js#L20-L25
+  - id: method.five-conditions
+    name: 诊断：五条件检查
+    category: diagnosis
+    intent: 把业务人员的一句话拆成操作步骤，逐项检查是否具备落地条件
+    steps: [确认数据是否存在, 确认系统能否交换数据, 检查字段是否统一, 判断规则能否自动执行, 检查自动化边界]
+    inputs: [artifact.pain_list]
+    outputs: [artifact.feasibility_assessment]
+    applicable_stages: [stage.diagnosis]
+    expected_effect: 可行性评估能指出具体缺口，而不只是结论
+    pitfalls: [五项条件只给结论不给证据, 把人工兜底当成自动化]
+    source_ref: public/js/views/playbook.js#L33-L38
+  - id: method.six-metrics-roi
+    name: 决策：六指标 + ROI
+    category: decision
+    intent: 用同一组指标比较投入、收益与落地难度，先做一笔可复核的账
+    steps: [收集五个价值指标, 评估实施难度, 计算 ROI, 复核投入与收益来源]
+    inputs: [artifact.feasibility_assessment]
+    outputs: [artifact.roi_model]
+    applicable_stages: [stage.diagnosis]
+    expected_effect: 场景优先级可复算，投入与收益都能追溯到来源
+    pitfalls: [只算平均值不说明口径, 用未标注来源的数字做决策]
+    source_ref: public/js/views/playbook.js#L26-L32
+  - id: method.six-step-cleaning
+    name: 数据：六步清洗
+    category: data
+    intent: 把格式不一的原始文件整理成可检索、可追溯的知识
+    steps: [解析, 清理, 语义切分, 补齐元数据, 统一标准, 标记权限]
+    inputs: [artifact.data_source_inventory]
+    outputs: [artifact.knowledge_base_plan, artifact.permission_matrix]
+    applicable_stages: [stage.data-access]
+    expected_effect: 检索能命中正确片段，且不会越过权限边界
+    pitfalls: [只做切分不做权限, 文档版本过期未标记]
+    source_ref: public/js/views/playbook.js#L39-L44
+  - id: method.dual-query
+    name: 知识：双查询路线
+    category: data
+    intent: 根据问题所需的信息，在静态知识库与实时业务系统之间分流
+    steps: [判断问题需要静态知识还是实时状态, 静态知识走向量检索与引用, 实时状态走 API 或工具, 上线前检查越权]
+    inputs: [artifact.knowledge_base_plan]
+    outputs: [artifact.rag_agent_design]
+    applicable_stages: [stage.data-access, stage.architecture, stage.scenario-dev]
+    expected_effect: 回答能说明依据，实时问题不依赖过期文档
+    pitfalls: [所有问题都走 RAG, 工具调用没有权限校验]
+    source_ref: public/js/views/playbook.js#L45-L50
+  - id: method.deployment-choice
+    name: 部署：云 / 本地 / 混合
+    category: architecture
+    intent: 先验证业务价值，涉及敏感数据时再确定部署边界
+    steps: [评估数据敏感度, 估算 Token 与资源成本, 选择部署形态, 用统一模型服务层承接调用]
+    inputs: [artifact.data_source_inventory]
+    outputs: [artifact.architecture_diagram]
+    applicable_stages: [stage.architecture]
+    expected_effect: 部署方式有明确依据，不与单一供应商绑定
+    pitfalls: [先定部署再补业务论证, 业务系统直接绑定模型供应商]
+    source_ref: public/js/views/playbook.js#L51-L56
+  - id: method.nine-layers
+    name: 架构：九个逻辑层
+    category: architecture
+    intent: 按业务场景、感知输入、规划决策、RAG、Memory、Skill、MCP/Tool、模型服务、安全监控组织系统
+    steps: [按规模组合模块, 明确共享部署边界, 设计执行反馈与评估, 确认工具权限校验方]
+    inputs: [artifact.rag_agent_design]
+    outputs: [artifact.architecture_diagram]
+    applicable_stages: [stage.architecture]
+    expected_effect: 架构图能对应到可实施模块，而不是概念堆叠
+    pitfalls: [九层全部铺开但无人负责, 安全监控放到上线后补]
+    source_ref: public/js/views/playbook.js#L57-L62
+  - id: method.three-swimlanes
+    name: 接入：三条泳道
+    category: delivery
+    intent: 从用户提问开始走完服务流程，用用户、AI、业务系统三条泳道划清边界
+    steps: [识别意图, 检索知识, 判断是否调用工具, 生成回答, 记录处理结果]
+    inputs: [artifact.architecture_diagram]
+    outputs: [artifact.agent_implementation_spec]
+    applicable_stages: [stage.scenario-dev]
+    expected_effect: 每一步的职责方明确，失败路径可重试或转人工
+    pitfalls: [多步判断硬做成固定 Workflow, 关键操作没有人工确认]
+    source_ref: public/js/views/playbook.js#L63-L68
+  - id: method.use-case-admission
+    name: 准入：两个检查点
+    category: decision
+    intent: 在投入团队之前，先判断这件事是否适合用 Agent 做，以及是否具备开工条件
+    steps: [先排除现成产品与代码等替代方案, 判断是否 Agent 形态, 判断是否具备开工条件, 给出通过或延迟结论并列缺口]
+    inputs: [artifact.pain_list, artifact.it_inventory]
+    outputs: [artifact.use_case_intake]
+    applicable_stages: [stage.pain]
+    expected_effect: 不适配的场景在投入前被拦下，延迟的场景有明确解阻条件
+    pitfalls: [把规则明确的任务做成 Agent, 缺数据权限仍强行开工]
+    source_ref: https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents
+  - id: method.ard-drafting
+    name: 设计：ARD 需求文档
+    category: design
+    intent: 把现状流程、争议、风险与验收口径写进同一份文档，用空白段落驱动访谈
+    steps: [第一天先建空模板, 记录现状流程与系统, 写清 Agent 范围与人工复核, 列出风险与负责人, 与现状逐条对照确认没有遗漏]
+    inputs: [artifact.pain_list, artifact.process_map, artifact.use_case_intake]
+    outputs: [artifact.agent_requirement]
+    applicable_stages: [stage.diagnosis]
+    expected_effect: 访谈有明确议程，范围与风险在开工前有主
+    pitfalls: [等调研结束再写文档, 只写目标态不写现状]
+    source_ref: https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents
+  - id: method.acceptance-criteria
+    name: 决策：验收契约
+    category: decision
+    intent: 与将签认的角色提前约定可度量的验收标准，并在生产验证前锁定
+    steps: [列准确率与业务指标口径, 列严重错误清单, 确认人工复核点与权限边界, 书面签认并记录版本, 生产验证前锁定目标值]
+    inputs: [artifact.agent_requirement, artifact.roi_model]
+    outputs: [artifact.acceptance_criteria]
+    applicable_stages: [stage.diagnosis]
+    expected_effect: 上线判断变成对照已签认标准的证据核对，而不是临时开会
+    pitfalls: [目标值在验证后才定, 验收角色未参与签认]
+    source_ref: https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents
+  - id: method.eval-loop
+    name: 评测：冻结题库与爬坡
+    category: verification
+    intent: 用同一套冻结题目反复测量，让每次改动都能回答"变好了还是回退了"
+    steps: [冻结题库与判定口径, 跑基线并记录版本指纹, 按失败聚类改实现, 同题库重跑并对比, 上线前跑回归]
+    inputs: [artifact.acceptance_criteria, artifact.agent_requirement]
+    outputs: [artifact.eval_dataset, artifact.eval_report]
+    applicable_stages: [stage.scenario-dev, stage.field-validation]
+    expected_effect: 分数提升可归因到具体改动，失败模式有主
+    pitfalls: [调优后改题, 只看通过率不看失败聚类, 用合成题得出质量结论]
+    source_ref: docs/method-pack-0.3.0-evals.md
+
+stages:
+  - id: stage.pain
+    order: 1
+    group: group.clarify
+    name: 企业痛点梳理
+    short: 痛点梳理
+    objective: 走进业务现场，把宽泛需求拆到岗位与动作，形成可验证的痛点清单
+    owner_role: role.business
+    flow: [进入业务现场, 对接部门负责人与专家, 梳理 IT 架构与岗位权责, 搭建可验证环境]
+    activities: [关键人访谈, 按前台中台后台梳理角色, 盘点现有系统与接口, 确认网络与权限]
+    inputs: []
+    methods: [method.use-case-admission, method.three-line-interview, method.four-dimension-scan]
+    outputs: [artifact.use_case_intake, artifact.pain_list, artifact.role_responsibility, artifact.process_map, artifact.it_inventory, artifact.ai_opportunity_list]
+    gates:
+      - id: gate.pain.admission
+        label: 用例准入结论已评定
+        rule: "exists(artifact.use_case_intake) AND exists(evidence.use_case_intake)"
+        required_evidence: [evidence.use_case_intake]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+      - id: gate.pain.confirm-stakeholders
+        label: 关键部门与决策人已确认
+        rule: "exists(evidence.meeting_confirmation)"
+        required_evidence: [evidence.meeting_confirmation]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.business
+      - id: gate.pain.role-process
+        label: 岗位职责与流程完成核对
+        rule: "exists(artifact.role_responsibility) AND exists(artifact.process_map)"
+        required_evidence: [evidence.interview_note, evidence.process_walkthrough]
+        blocking: true
+        waiver: { allowed: true, approver: role.business }
+        checked_by: role.business
+      - id: gate.pain.it-inventory
+        label: IT 架构与系统清单确认
+        rule: "exists(artifact.it_inventory)"
+        required_evidence: [evidence.it_inventory_export]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.pain.env-access
+        label: 验证环境与权限可用
+        rule: "exists(evidence.access_record)"
+        required_evidence: [evidence.access_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+    note: 访谈结束必须留下五项交付物，作为阶段二的输入
+    source_ref: public/js/seed.js#L9-L34
+
+  - id: stage.diagnosis
+    order: 2
+    group: group.clarify
+    name: 业务与技术诊断
+    short: 诊断
+    objective: 用同一组指标比较投入、收益与落地难度，确定首个 MVP 场景
+    owner_role: role.business
+    co_owner_role: role.tech
+    flow: [拆解一句话需求为操作步骤, 五条件检查, 六指标评估价值与 ROI, 确定首个 MVP 场景]
+    activities: [定位最耗时环节, 技术可行性与业务收益双评估, 优先解决阻塞环节, 写清首期 MVP 范围]
+    inputs: [artifact.pain_list, artifact.it_inventory, artifact.process_map, artifact.ai_opportunity_list]
+    methods: [method.five-conditions, method.six-metrics-roi, method.four-dimension-scan, method.ard-drafting, method.acceptance-criteria]
+    outputs: [artifact.diagnosis_report, artifact.data_status_report, artifact.feasibility_assessment, artifact.roi_model, artifact.mvp_scope, artifact.agent_requirement, artifact.acceptance_criteria]
+    gates:
+      - id: gate.diagnosis.ard
+        label: ARD 需求文档完成并评审
+        rule: "exists(artifact.agent_requirement)"
+        required_evidence: [evidence.interview_note, evidence.process_walkthrough]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+      - id: gate.diagnosis.acceptance
+        label: 验收标准书面签认
+        rule: "exists(artifact.acceptance_criteria) AND exists(evidence.acceptance_signoff)"
+        required_evidence: [evidence.acceptance_signoff]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+      - id: gate.diagnosis.pain-action
+        label: 痛点已落到岗位与动作
+        rule: "exists(artifact.pain_list) AND exists(artifact.role_responsibility)"
+        required_evidence: [evidence.interview_note]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.business
+      - id: gate.diagnosis.five-conditions
+        label: 五条件检查完成
+        rule: "exists(artifact.feasibility_assessment)"
+        required_evidence: [evidence.metric_snapshot]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.diagnosis.roi-review
+        label: ROI 初算通过内部评审
+        rule: "metric.roi >= 0"
+        required_evidence: [evidence.roi_worksheet]
+        blocking: true
+        waiver: { allowed: true, approver: role.business }
+        checked_by: role.business
+      - id: gate.diagnosis.mvp-scope
+        label: 首个场景与 MVP 范围确认
+        rule: "exists(artifact.mvp_scope) AND exists(evidence.meeting_confirmation)"
+        required_evidence: [evidence.meeting_confirmation]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+    note: 首个场景为客服知识问答与工单摘要，ROI 需可复算
+    source_ref: public/js/seed.js#L35-L60
+
+  - id: stage.data-access
+    order: 3
+    group: group.prepare
+    name: 数据与知识接入
+    short: 数据接入
+    objective: 把散落在系统与文件里的资料，整理成可检索、可追溯、可控权限的知识
+    owner_role: role.tech
+    flow: [连接数据库 API 文件 MCP, 六步清洗与标准化, 构建知识库与向量索引, 建立业务对象与权限映射]
+    activities: [核对网络与权限, 语义切分与元数据补齐, 静态知识与实时查询分流, 权限标记与越权检查]
+    inputs: [artifact.feasibility_assessment, artifact.mvp_scope]
+    methods: [method.six-step-cleaning, method.dual-query]
+    outputs: [artifact.data_source_inventory, artifact.semantic_mapping, artifact.knowledge_base_plan, artifact.permission_matrix]
+    gates:
+      - id: gate.data-access.sources-connected
+        label: 核心数据源已连接
+        rule: "exists(artifact.data_source_inventory) AND exists(evidence.access_record)"
+        required_evidence: [evidence.access_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.data-access.cleaning
+        label: 六步清洗完成率 ≥ 80%
+        rule: "metric.cleaning_completion_rate >= 0.8"
+        required_evidence: [evidence.cleaning_log]
+        blocking: true
+        waiver: { allowed: true, approver: role.tech }
+        checked_by: role.tech
+      - id: gate.data-access.permission
+        label: 权限标记覆盖率 100%
+        rule: "metric.permission_coverage_rate == 1"
+        required_evidence: [evidence.permission_audit]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.data-access.knowledge
+        label: 知识覆盖率 ≥ 85%
+        rule: "metric.knowledge_coverage_rate >= 0.85"
+        required_evidence: [evidence.cleaning_log, evidence.metric_snapshot]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+    note: 产品知识库中 18% 文档为 2024 年前版本，需在关卡前完成清理
+    source_ref: public/js/seed.js#L61-L85
+
+  - id: stage.architecture
+    order: 4
+    group: group.prepare
+    name: AI 技术架构搭建
+    short: 架构搭建
+    objective: 确定模型部署、知识服务与 Agent 协作方式，画出 AI 系统总体架构
+    owner_role: role.tech
+    flow: [选择云本地或混合部署, 搭建统一模型服务层, 设计 RAG 与知识服务, 设计 Agent 与工具权限]
+    activities: [部署方式与成本比较, 九层逻辑架构设计, Workflow 与 Agent 选型, 工具权限与异常路径设计]
+    inputs: [artifact.data_source_inventory, artifact.semantic_mapping, artifact.knowledge_base_plan]
+    methods: [method.nine-layers, method.deployment-choice]
+    outputs: [artifact.architecture_diagram, artifact.model_routing_plan, artifact.rag_agent_design]
+    gates:
+      - id: gate.architecture.review
+        label: 九层架构图完成评审
+        rule: "exists(artifact.architecture_diagram) AND exists(evidence.architecture_review)"
+        required_evidence: [evidence.architecture_review]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.architecture.model-routing
+        label: 模型路由与降级策略确认
+        rule: "exists(artifact.model_routing_plan)"
+        required_evidence: [evidence.architecture_review]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.architecture.security
+        label: 权限与安全边界确认
+        rule: "exists(artifact.rag_agent_design) AND exists(evidence.security_review)"
+        required_evidence: [evidence.security_review]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.architecture.pattern
+        label: Agent / Workflow 选型确认
+        rule: "exists(artifact.rag_agent_design)"
+        required_evidence: [evidence.architecture_review]
+        blocking: true
+        waiver: { allowed: true, approver: role.tech }
+        checked_by: role.tech
+    note: 优先复用统一模型服务层，避免业务系统直接绑定单一供应商
+    source_ref: public/js/seed.js#L86-L110
+
+  - id: stage.scenario-dev
+    order: 5
+    group: group.prove
+    name: 业务场景开发
+    short: 场景开发
+    objective: 把 AI 接进一条真实业务流程，划清用户、AI 与业务系统的职责边界
+    owner_role: role.product
+    co_owner_role: role.tech
+    flow: [设计服务蓝图与三条泳道, 开发 Workflow 或 Agent, 对接 CRM ERP OA 工单系统, 内测与失败路径演练]
+    activities: [识别意图并检索知识, 工具集成, 失败路径与人工确认, 与真实业务系统联调]
+    inputs: [artifact.rag_agent_design, artifact.architecture_diagram]
+    methods: [method.three-swimlanes, method.dual-query, method.eval-loop]
+    outputs: [artifact.agent_implementation_spec, artifact.integration_inventory, artifact.internal_test_report, artifact.eval_dataset, artifact.eval_report]
+    gates:
+      - id: gate.scenario-dev.e2e
+        label: 主流程端到端贯通
+        rule: "exists(artifact.agent_implementation_spec) AND exists(evidence.test_record)"
+        required_evidence: [evidence.test_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.product
+      - id: gate.scenario-dev.tool-permission
+        label: 工具权限校验由业务系统执行
+        rule: "exists(artifact.integration_inventory) AND exists(evidence.security_review)"
+        required_evidence: [evidence.security_review]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.scenario-dev.failure-path
+        label: 失败路径可重试或可转人工
+        rule: "exists(evidence.test_record)"
+        required_evidence: [evidence.test_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.product
+      - id: gate.scenario-dev.internal-test
+        label: 内测通过且无 P0 缺陷
+        rule: "metric.p0_defect_count == 0 AND exists(artifact.internal_test_report)"
+        required_evidence: [evidence.test_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.scenario-dev.eval-baseline
+        label: 冻结评测集上的基线运行完成
+        rule: "exists(artifact.eval_dataset) AND exists(evidence.eval_run)"
+        required_evidence: [evidence.eval_dataset, evidence.eval_run]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+    note: 步骤固定的任务优先 Workflow；需要判断与多工具协同时再使用 Agent
+    source_ref: public/js/seed.js#L111-L135
+
+  - id: stage.field-validation
+    order: 6
+    group: group.prove
+    name: 现场验证
+    short: 现场验证
+    objective: 在真实数据与真实用户中试运行，用业务指标判断是否达标
+    owner_role: role.delivery
+    flow: [真实数据与真实用户试运行, UAT 体验测试, 评估准确率延迟使用率与 ROI, 问题修复与优化]
+    activities: [收集使用反馈与业务数据, 对照验收指标逐项核验, 定位问题并回归测试, 确认是否达到上线门槛]
+    inputs: [artifact.agent_implementation_spec, artifact.integration_inventory]
+    methods: [method.eval-loop]
+    outputs: [artifact.uat_report, artifact.optimization_backlog, artifact.eval_report]
+    gates:
+      - id: gate.field-validation.accuracy
+        label: 答案准确率 ≥ 90%
+        rule: "metric.answer_accuracy >= 0.9"
+        required_evidence: [evidence.uat_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.field-validation.latency
+        label: P95 响应延迟 ≤ 2.5s
+        rule: "metric.p95_latency_ms <= 2500"
+        required_evidence: [evidence.uat_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.field-validation.adoption
+        label: 客服采纳率 ≥ 60%
+        rule: "metric.adoption_rate >= 0.6"
+        required_evidence: [evidence.uat_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.business
+      - id: gate.field-validation.p0
+        label: 无 P0 级问题
+        rule: "metric.p0_defect_count == 0"
+        required_evidence: [evidence.uat_record]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.field-validation.eval-pass
+        label: 评测达标且影子运行完成
+        rule: "exists(evidence.eval_run) AND exists(evidence.shadow_run)"
+        required_evidence: [evidence.eval_run, evidence.shadow_run]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+    note: 现场验证结果可能要求团队回头重新定义最初的问题
+    source_ref: public/js/seed.js#L136-L160
+
+  - id: stage.launch
+    order: 7
+    group: group.operate
+    name: 生产环境上线
+    short: 上线
+    objective: 灰度发布、权限收敛、监控告警就绪，安全稳定地投入生产
+    owner_role: role.delivery
+    co_owner_role: role.tech
+    flow: [灰度发布, 配置权限与安全策略, 建立监控日志与审计, 正式上线与用户推广]
+    activities: [按门店或团队分批放量, 配置 RBAC 与敏感操作审计, 接入监控与日志, 建立需求反馈池]
+    inputs: [artifact.uat_report]
+    methods: []
+    outputs: [artifact.launch_plan, artifact.monitoring_config, artifact.security_policy]
+    gates:
+      - id: gate.launch.gray-rollback
+        label: 灰度与回滚方案确认
+        rule: "exists(artifact.launch_plan)"
+        required_evidence: [evidence.launch_approval]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.launch.monitoring
+        label: 监控告警与审计就绪
+        rule: "exists(artifact.monitoring_config) AND exists(evidence.monitoring_snapshot)"
+        required_evidence: [evidence.monitoring_snapshot]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.launch.permission
+        label: 权限矩阵与安全策略确认
+        rule: "exists(artifact.permission_matrix) AND exists(artifact.security_policy)"
+        required_evidence: [evidence.security_review]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.launch.training
+        label: 一线培训与推广计划就绪
+        rule: "exists(evidence.training_record)"
+        required_evidence: [evidence.training_record]
+        blocking: true
+        waiver: { allowed: true, approver: role.delivery }
+        checked_by: role.delivery
+      - id: gate.launch.regression
+        label: 发布前回归评测通过
+        rule: "exists(evidence.eval_run)"
+        required_evidence: [evidence.eval_run]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+    note: 关键操作必须保留人工确认，权限校验由业务系统执行
+    source_ref: public/js/seed.js#L161-L185
+
+  - id: stage.iterate
+    order: 8
+    group: group.operate
+    name: 持续迭代与优化
+    short: 持续迭代
+    objective: 用使用数据与业务反馈驱动迭代，并评估是否扩展新场景
+    owner_role: role.fde-lead
+    flow: [收集使用数据与业务反馈, 分析问题与优化点, 迭代模型与场景, 评估并扩展新场景]
+    activities: [每周复盘准确率采纳率与成本, 维护知识更新机制, 滚动优化 Prompt 工具与流程, 评估下一个高价值场景]
+    inputs: [artifact.launch_plan, artifact.monitoring_config]
+    methods: []
+    outputs: [artifact.iteration_backlog, artifact.effect_review_report, artifact.scenario_expansion_plan]
+    gates:
+      - id: gate.iterate.mechanism
+        label: 迭代机制与责任人明确
+        rule: "exists(artifact.iteration_backlog)"
+        required_evidence: [evidence.usage_analytics]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+      - id: gate.iterate.dashboard
+        label: 效果看板持续更新
+        rule: "exists(evidence.usage_analytics)"
+        required_evidence: [evidence.usage_analytics]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.delivery
+      - id: gate.iterate.knowledge-update
+        label: 知识更新机制运行
+        rule: "exists(evidence.knowledge_update_log)"
+        required_evidence: [evidence.knowledge_update_log]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.tech
+      - id: gate.iterate.next-scenario
+        label: 下一个场景完成初评
+        rule: "exists(artifact.scenario_expansion_plan)"
+        required_evidence: [evidence.metric_snapshot]
+        blocking: true
+        waiver: { allowed: false }
+        checked_by: role.fde-lead
+    note: 从单点问答扩展到运营分析，需要重新过一遍场景评估
+    source_ref: public/js/seed.js#L186-L210

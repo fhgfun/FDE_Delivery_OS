@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FDE Delivery OS · 个人交付工作台</title>
+    <meta
+      name="description"
+      content="FDE Delivery OS：以八阶段交付流程为主线的个人交付工作台，沉淀知识、方法与证据，产出可追溯的交付成果。"
+    />
+    <link rel="stylesheet" href="/css/main.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23191c1c'/%3E%3Ctext x='32' y='41' font-family='Arial' font-size='22' font-weight='bold' fill='%23fffdf6' text-anchor='middle'%3EFDE%3C/text%3E%3C/svg%3E" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f3f1ea;
+        color: #191c1c;
+        font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #f3f1ea;
+        z-index: 999;
+      }
+
+      .boot__mark {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: #191c1c;
+        color: #fffdf8;
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+
+      .boot__title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .boot__sub {
+        font-size: 12px;
+        color: #6f746d;
+        margin-top: -6px;
+      }
+
+      .boot__bar {
+        width: 168px;
+        height: 3px;
+        border-radius: 99px;
+        background: #e5e1d4;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+
+      .boot__bar span {
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: 99px;
+        background: #0d6a56;
+        animation: boot-slide 1.1s ease-in-out infinite;
+      }
+
+      .boot__hint {
+        font-size: 11px;
+        color: #989c93;
+        min-height: 16px;
+      }
+
+      @keyframes boot-slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(280%);
+        }
+      }
+
+      .boot.is-hiding {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot" class="boot">
+      <div class="boot__mark">FDE</div>
+      <div class="boot__title">交付工作台</div>
+      <div class="boot__sub">正在准备本地项目数据</div>
+      <div class="boot__bar"><span></span></div>
+      <p class="boot__hint" id="boot-hint">请稍候，首次启动约需数秒</p>
+    </div>
+    <div id="app"></div>
+    <script>
+      (function () {
+        var started = Date.now();
+        var hint = document.getElementById('boot-hint');
+        var messages = [
+          [0, '请稍候，首次启动约需数秒'],
+          [2500, '正在读取项目数据…'],
+          [6000, '仍在启动，本地服务可能较慢'],
+        ];
+        setInterval(function () {
+          var elapsed = Date.now() - started;
+          var text = messages[0][1];
+          for (var i = 0; i < messages.length; i += 1) {
+            if (elapsed >= messages[i][0]) text = messages[i][1];
+          }
+          if (hint && !window.__fdeReady) hint.textContent = text + '（' + Math.round(elapsed / 1000) + ' 秒）';
+        }, 400);
+      })();
+    </script>
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

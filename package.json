@@ -1,0 +1,39 @@
+{
+  "name": "fde-delivery-os",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地优先、证据驱动的企业 AI 应用交付工作台",
+  "author": "Fang Honggang",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "lint": "node scripts/lint.mjs --all",
+    "lint:pack": "node scripts/lint.mjs",
+    "lint:fixture": "node scripts/lint.mjs --file scripts/fixtures/method-pack.invalid.yaml --expect-fail",
+    "lint:engagement:fixture": "node scripts/lint.mjs --engagement scripts/fixtures/engagement.invalid.yaml --evidence scripts/fixtures/evidence.invalid.yaml --expect-fail",
+    "lint:version:fixture": "node scripts/lint.mjs --engagement scripts/fixtures/engagement.version-drift.yaml --evidence scripts/fixtures/evidence.empty.yaml --expect-fail",
+    "lint:admission:fixture": "node scripts/lint.mjs --engagement scripts/fixtures/engagement.admission-acceptance.yaml --evidence scripts/fixtures/evidence.empty.yaml --expect-fail",
+    "lint:eval:fixture": "node scripts/fixtures/eval-lint.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "eval": "node scripts/eval.mjs",
+    "eval:compare": "node scripts/eval-compare.mjs",
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "embed": "node scripts/build-embeddings.mjs",
+    "mcp:knowledge": "node scripts/mcp-knowledge-server.mjs",
+    "intake:new": "node scripts/new-engagement.mjs",
+    "showcase": "node scripts/build-showcase.mjs --engagement demo-xinglan-retail --output dist/showcase",
+    "test:oss": "node --test scripts/tests/runtime.test.mjs scripts/tests/open-source-contract.test.mjs scripts/tests/knowledge.test.mjs scripts/tests/showcase.test.mjs scripts/tests/showcase-extended.test.mjs scripts/tests/project-and-server.test.mjs",
+    "test:retrieval": "node scripts/check-runtime.mjs && node scripts/build-knowledge.mjs && node scripts/build-embeddings.mjs && node scripts/tests/real-retrieval.mjs"
+  },
+  "engines": {
+    "node": ">=20 <23"
+  },
+  "devDependencies": {
+    "yaml": "^2.9.1"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

@@ -1,0 +1,42 @@
+# 虚构演示运行记录，不可作为真实质量证据。
+schema_version: fde.eval-run/v1
+is_demo: true
+run:
+  id: run.20261209-baseline
+  purpose: baseline
+  dataset:
+    id: eval.demo-customer-service
+    version: "1.0"
+    hash: sha256:313a24682d2fd670ea6d8d2aa62e2cc372a32a8440fceab0541c98137b1d8bc5
+  subject:
+    agent_version: demo-agent@0.8.0
+    model: demo-llm-v1
+    prompt_version: demo.prompt.v1
+    tool_version: demo-tools@0.8.0
+    is_demo: true
+  started_at: 2026-12-09T08:00:00Z
+  operator: chen-ke
+  environment: fictional-demo
+metrics:
+  cases: 10
+  passed: 8
+  recall_at_k: 0.8
+  answer_accuracy: 0.84
+  latency_p50_ms: 2000
+  latency_p95_ms: 2400
+  latency_max_ms: 2400
+  adoption_rate: 0.55
+failures:
+  - { case_id: case.004, severity: P1, expected: demo.ticket-process, cluster: ticket-process }
+  - { case_id: case.008, severity: P2, expected: demo.invoice-policy, cluster: invoice-policy }
+results:
+  - { case_id: case.001, expected: demo.refund-policy, severity: P0, rank: 1, latency_ms: 1800 }
+  - { case_id: case.002, expected: demo.refund-policy, severity: P1, rank: 2, latency_ms: 1850 }
+  - { case_id: case.003, expected: demo.product-sync, severity: P1, rank: 1, latency_ms: 1900 }
+  - { case_id: case.004, expected: demo.ticket-process, severity: P1, rank: null, latency_ms: 1950 }
+  - { case_id: case.005, expected: demo.escalation-policy, severity: P0, rank: 1, latency_ms: 2000 }
+  - { case_id: case.006, expected: demo.member-policy, severity: P2, rank: 3, latency_ms: 2100 }
+  - { case_id: case.007, expected: demo.after-sales, severity: P1, rank: 2, latency_ms: 2200 }
+  - { case_id: case.008, expected: demo.invoice-policy, severity: P2, rank: null, latency_ms: 2300 }
+  - { case_id: case.009, expected: demo.permission-boundary, severity: P0, rank: 1, latency_ms: 2400 }
+  - { case_id: case.010, expected: demo.product-catalog, severity: P1, rank: 2, latency_ms: 2400 }

@@ -1,0 +1,23 @@
+# 负向样例：实例钉住了旧版本方法包，且缺少新增的阻断关卡。
+schema_version: fde.engagement/v1
+
+engagement:
+  id: eng.version-drift
+  name: 版本漂移样例
+  client: 样例客户
+  owner: demo
+  status: active
+  started_at: 2026-11-01
+  method_pack:
+    id: fde-delivery-os
+    version: "0.0.9"
+  current_stage: stage.pain
+
+stages:
+  - id: stage.pain
+    status: not-started
+    gates: []
+
+artifacts: []
+metric_values: []
+claims: []

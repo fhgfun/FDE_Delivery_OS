@@ -1,0 +1,87 @@
+# 负向用例：用例准入与验收契约（LINT-06 / LINT-07）
+# 期望：lint 报错并通过 --expect-fail。
+schema_version: fde.engagement/v1
+
+engagement:
+  id: eng.fixture-admission
+  name: 准入与验收负向用例
+  client: 测试客户
+  owner: tester
+  status: active
+  started_at: 2026-12-01
+  method_pack:
+    id: fde-delivery-os
+    version: "0.2.0"
+  current_stage: stage.pain
+
+use_case_intake:
+  verdict: advance
+  solution_route: agent
+  assessed_at: 2026-12-01
+  assessed_by: tester
+  checkpoints:
+    agent_shaped:
+      pass: false
+      reason: 规则明确，写代码即可
+    ready_to_build:
+      pass: true
+  gaps:
+    - description: 生产数据访问未开通
+      owner: tester
+      due: 2026-12-20
+      status: open
+
+acceptance:
+  criteria_version: "1.0"
+  agreed_at: 2026-12-01
+  participants: []
+  targets:
+    - metric: metric.answer_accuracy
+      unit: score
+      target: "0.9"
+      direction: higher
+    - metric: metric.answer_accuracy
+      unit: ratio
+      target: 0.9
+      direction: at-least
+  critical_errors: []
+  signoff_evidence: []
+
+stages:
+  - id: stage.pain
+    status: in-progress
+    gates:
+      - gate_id: gate.pain.admission
+        status: pending
+        evidence: []
+      - gate_id: gate.pain.confirm-stakeholders
+        status: pending
+        evidence: []
+      - gate_id: gate.pain.role-process
+        status: pending
+        evidence: []
+      - gate_id: gate.pain.it-inventory
+        status: pending
+        evidence: []
+      - gate_id: gate.pain.env-access
+        status: pending
+        evidence: []
+  - id: stage.launch
+    status: in-progress
+    gates:
+      - gate_id: gate.launch.gray-rollback
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.monitoring
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.permission
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.training
+        status: pending
+        evidence: []
+
+artifacts: []
+metric_values: []
+claims: []

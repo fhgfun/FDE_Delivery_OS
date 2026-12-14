@@ -1,0 +1,92 @@
+# 负向样例：故意包含关卡虚过、结论无出处等问题的项目实例。
+schema_version: fde.engagement/v1
+
+engagement:
+  id: eng.invalid
+  name: 负向样例项目
+  client: 样例客户
+  owner: demo
+  status: active
+  started_at: 2026-11-01
+  method_pack:
+    id: fde-delivery-os
+    version: "0.1.0"
+  current_stage: stage.pain
+
+stages:
+  - id: stage.pain
+    status: passed
+    gates:
+      - gate_id: gate.pain.confirm-stakeholders
+        status: passed
+        checked_at: 2026-11-02
+        checked_by: demo
+        evidence: []                                  # 缺 meeting_confirmation
+      - gate_id: gate.pain.role-process
+        status: passed
+        checked_at: 2026-11-02
+        checked_by: demo
+        evidence: [ev.meeting, ev.missing]            # 缺 process_walkthrough + 悬挂证据
+      - gate_id: gate.pain.it-inventory
+        status: passed
+        checked_at: 2026-11-02
+        checked_by: demo
+        evidence: [ev.it]                             # 缺 artifact.it_inventory
+      - gate_id: gate.pain.env-access
+        status: waived                                # 不允许例外且缺 waiver 详情
+        checked_at: 2026-11-02
+        checked_by: demo
+        evidence: [ev.access]
+      - gate_id: gate.does-not-exist                  # 不存在的关卡
+        status: passed
+        evidence: []
+
+artifacts:
+  - type: artifact.pain_list
+    path: deliverables/pain-list.md
+    owner: demo
+    updated_at: 2026-11-02
+    source_evidence: [ev.meeting]
+
+metric_values:
+  - metric: metric.roi
+    value: "很高"                                     # 非数字
+    unit: 元                                          # 单位不一致
+    captured_at: 2026-11-02
+    owner: demo
+    source_evidence: []                               # 缺来源
+  - metric: metric.unknown                            # 不存在的指标
+    value: 1
+    unit: score
+    captured_at: 2026-11-02
+    owner: demo
+    source_evidence: [ev.missing]
+
+claims:
+  - id: claim.no-source
+    statement: 没有来源的结论
+    type: pain
+    stage: stage.pain
+    owner: demo
+    captured_at: 2026-11-02
+    source:
+      evidence: []
+      quote: ""
+  - id: claim.missing-evidence
+    statement: 来源不存在的结论
+    type: pain
+    stage: stage.pain
+    owner: demo
+    captured_at: 2026-11-02
+    source:
+      evidence: [ev.missing]
+      quote: 任意引文
+  - id: claim.bad-quote
+    statement: 引文对不上的结论
+    type: pain
+    stage: stage.pain
+    owner: demo
+    captured_at: 2026-11-02
+    source:
+      evidence: [ev.meeting]
+      quote: 这句话不存在于材料里

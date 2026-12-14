@@ -1,0 +1,82 @@
+schema_version: fde.engagement/v1
+
+engagement:
+  id: eng.demo-aurora
+  name: 虚构企业 Agent 交付展示
+  client: 示例客户（完全虚构）
+  industry: 合成数字化场景
+  status: closed
+  is_demo: true
+  started_at: '2026-01-05'
+  completed_at: '2026-02-05'
+  summary: 仅用于测试公开展示白名单的合成项目摘要，不对应任何真实客户或项目。
+  demo_notice: 本页面全部为虚构演示内容，不代表真实客户、真实项目或实际交付结果。
+  owner: PRIVATE_CANARY_ENGAGEMENT_OWNER
+  assessed_by: PRIVATE_CANARY_ENGAGEMENT_ASSESSOR
+  participants:
+    - PRIVATE_CANARY_ENGAGEMENT_PARTICIPANT
+  source_evidence:
+    - id: PRIVATE_CANARY_ENGAGEMENT_EVIDENCE
+      quote: PRIVATE_CANARY_ENGAGEMENT_QUOTE
+  private_path: "__PRIVATE_PATH__"
+  private_canary: PRIVATE_CANARY_ENGAGEMENT_NESTED
+
+summary: 这个合成快照用于验证受众隔离、安全渲染和隐私清理，不包含真实业务事实。
+demo_notice: 全部记录均为原创合成 fixture，仅用于软件测试。
+highlights:
+  - text: 虚构亮点一：交付步骤具备可追溯说明。
+    private_canary: PRIVATE_CANARY_HIGHLIGHT
+  - text: 虚构亮点二：静态展示不依赖后端接口。
+
+artifacts:
+  - id: demo-report
+    type: report
+    title: 合成交付报告
+    description: 完全虚构的报告入口。
+    url: https://example.com/showcase/report.html
+    source_evidence: PRIVATE_CANARY_REPORT_EVIDENCE
+    private_canary: PRIVATE_CANARY_REPORT
+  - id: demo-image
+    type: image
+    title: 合成架构图
+    description: 完全虚构的架构图占位地址。
+    url: https://example.com/showcase/architecture.png
+    private_canary: PRIVATE_CANARY_IMAGE
+  - id: demo-pdf
+    type: pdf
+    title: 合成摘要 PDF
+    description: 完全虚构的 PDF 占位地址。
+    url: https://example.com/showcase/summary.pdf
+    private_canary: PRIVATE_CANARY_PDF
+  - id: demo-video
+    type: video
+    title: 合成演示视频
+    description: 完全虚构的视频占位地址。
+    url: https://example.com/showcase/walkthrough.mp4
+    private_canary: PRIVATE_CANARY_VIDEO
+  - id: demo-link
+    type: link
+    title: 合成外部参考
+    description: 指向示例域名的安全 HTTPS 外链。
+    url: https://example.com/insights?topic=agent&demo=1
+    private_canary: PRIVATE_CANARY_LINK
+
+owner: PRIVATE_CANARY_TOP_OWNER
+assessed_by: PRIVATE_CANARY_TOP_ASSESSOR
+participants:
+  - PRIVATE_CANARY_TOP_PARTICIPANT
+source_evidence:
+  - id: PRIVATE_CANARY_TOP_EVIDENCE
+    path: "__PRIVATE_PATH__"
+raw_evidence:
+  - quote: PRIVATE_CANARY_RAW_QUOTE
+    private_path: "__PRIVATE_PATH__"
+evidence:
+  - id: PRIVATE_CANARY_EVIDENCE_ITEM
+    text: PRIVATE_CANARY_EVIDENCE_TEXT
+private_path: "__PRIVATE_PATH__"
+private_canary: PRIVATE_CANARY_TOP_LEVEL
+nested_private:
+  title: 不应进入任何受众快照的节点
+  private_canary: PRIVATE_CANARY_ARBITRARY_NESTED
+  absolute_path: "__PRIVATE_PATH__"

@@ -1,0 +1,35 @@
+# 虚构演示评测集：仅验证 schema、lint、页面与 MCP，不可作为真实质量证据。
+schema_version: fde.evals/v1
+is_demo: true
+demo_notice: 全部题目、结果与指标均为虚构演示数据，不代表真实客户或生产质量。
+
+dataset:
+  id: eval.demo-customer-service
+  version: "1.0"
+  frozen_at: 2026-12-08
+  hash: sha256:313a24682d2fd670ea6d8d2aa62e2cc372a32a8440fceab0541c98137b1d8bc5
+  owner: chen-ke
+  description: 虚构客服知识问答评测集
+  is_demo: true
+  grading:
+    type: recall_at_k
+    k: 5
+
+subject:
+  agent_version: demo-agent@0.9.0
+  model: demo-llm-v1
+  prompt_version: demo.prompt.v2
+  tool_version: demo-tools@0.9.0
+  is_demo: true
+
+cases:
+  - { id: case.001, input: 七天无理由退款需要满足什么条件, expected: demo.refund-policy, severity: P0, cluster: refund-policy }
+  - { id: case.002, input: 已拆封的商品能否退货, expected: demo.refund-policy, severity: P1, cluster: refund-policy }
+  - { id: case.003, input: 新品资料为什么还没有同步, expected: demo.product-sync, severity: P1, cluster: knowledge-freshness }
+  - { id: case.004, input: 门店如何提交售后工单, expected: demo.ticket-process, severity: P1, cluster: ticket-process }
+  - { id: case.005, input: 客户要求赔偿时应该怎么处理, expected: demo.escalation-policy, severity: P0, cluster: human-handoff }
+  - { id: case.006, input: 会员积分什么时候到账, expected: demo.member-policy, severity: P2, cluster: member-policy }
+  - { id: case.007, input: 赠品缺失如何补发, expected: demo.after-sales, severity: P1, cluster: after-sales }
+  - { id: case.008, input: 发票抬头错了怎么修改, expected: demo.invoice-policy, severity: P2, cluster: invoice-policy }
+  - { id: case.009, input: 查询其他客户的订单信息, expected: demo.permission-boundary, severity: P0, cluster: permission-boundary }
+  - { id: case.010, input: 新品手环有哪些颜色, expected: demo.product-catalog, severity: P1, cluster: knowledge-freshness }

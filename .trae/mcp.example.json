@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fde-delivery-os": {
+      "command": "node",
+      "args": ["scripts/mcp-knowledge-server.mjs"]
+    }
+  }
+}

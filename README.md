@@ -1,0 +1,175 @@
+# FDE Delivery OS
+
+本地优先、证据驱动的企业 AI 应用交付工作台。它用八阶段方法包组织从痛点调研、用例准入、数据与架构到现场验证、上线和持续迭代的交付过程，并把阶段状态、关卡证据、指标复算、验收契约与评测记录放在同一条可核查链路中。
+
+本仓库是公开开源版本：只保留公开方法内容、三篇基于公开资料撰写的原创中文摘要、一个完全虚构的演示项目，以及可按需生成的空白项目模板。虚构数据只能用于理解 schema、校验规则和界面，不能作为真实客户成果或生产质量证明。
+
+## 快速开始
+
+要求 **Node.js 20 或 22 LTS**（支持范围 `>=20 <23`）。**Node.js 23 及更高版本（包括 Node.js 25）尚未支持**；仓库已启用 `engine-strict`，也可运行 `node scripts/check-runtime.mjs` 做前置检查。当前未进行 macOS 实机验证，其他平台的测试结果不代表 macOS 已验证。
+
+在仓库根目录运行：
+
+```bash
+npm ci
+npm run build:data
+npm start
+```
+
+打开 `http://127.0.0.1:4173`。`build:data` 会先校验方法包和全部项目实例，再构建网站 JSON、知识库和向量索引；存在校验 error 时会停止，不写出方法与项目构建结果。
+
+首次生成向量或启动服务预热模型时，可能从 `hf-mirror.com` 下载约 120 MB 的本地嵌入模型；可用 `HF_ENDPOINT` 更改模型镜像。模型缓存位于 `.cache/transformers/`。依赖安装也会访问包注册表，详见 [隐私说明](docs/privacy.md)。
+
+开发时可使用 `npm run dev` 监听服务文件变化。`PORT` 可覆盖端口，`HOST` 可覆盖监听地址；默认仅监听 `127.0.0.1`。不要把服务暴露到不受信任的网络：当前服务没有登录、密码或访问控制。
+
+## 公开样例与十分钟导览
+
+| 内容 | 位置或生成方式 | 边界 |
+| --- | --- | --- |
+| AI 治理原创中文摘要 | `data/knowledge/samples/ai-governance.md` | 基于 NIST AIRC 的 AI RMF 1.0 公开资料独立归纳 |
+| 企业 Agent 原创中文摘要 | `data/knowledge/samples/enterprise-agent.md` | 基于 Anthropic 的 Building effective agents 独立归纳 |
+| FDE 交付原创中文摘要 | `data/knowledge/samples/fde-delivery.md` | 基于 Anthropic 的 Claude Frontier Academy 公告独立归纳 |
+| 虚构零售项目 | `data/engagements/demo-xinglan-retail/` | 客户称谓、事实、证据、指标和结论均为虚构 |
+| 空白项目模板 | `npm run intake:new -- <slug> "<项目名称>"` | 生成未开始阶段、待处理关卡、空证据索引和空成果目录 |
+
+三篇摘要不是原文复制或逐段翻译；原文及相关材料的权利仍归相应权利人。来源、使用依据和摘要许可记录在每篇 Markdown 的 frontmatter 中。完整来源清单与约十分钟的操作导览见 [样例与导览](docs/samples.md)。
+
+新建完整空白模板时可提供组织、负责人和行业：
+
+```bash
+npm run intake:new -- my-project "示例项目" "示例组织" "demo-owner" "示例行业"
+```
+
+该命令会在 `data/engagements/my-project/` 和 `intake/my-project/` 创建本地骨架。不要使用真实客户或个人材料来填充公开仓库的样例。
+
+## 本地知识与证据工作流
+
+### 知识 intake
+
+知识构建读取 `data/knowledge/samples/*.md`，以及直接放在 `intake/` 根目录的 `.html`、`.htm`、`.md` 和 `.txt` 文件。页面知识上传会先把文件写入本地 `intake/`，再在本地重建知识库与向量索引。HTML 会抽取正文文本，Markdown 和 TXT 会保留清洗后的文本。
+
+```bash
+npm run knowledge       # 重建笔记与知识索引
+npm run embed           # 本地切块、嵌入并生成向量索引
+npm run build:data      # 完整校验、知识构建和增量向量构建
+```
+
+- 知识清洗、嵌入和检索在当前机器执行，不调用第三方在线推理 API。
+- intake 笔记 ID 为 `u-` 加文件基本名经 **NFKC 规范化后**的 SHA-256 前 10 位；正文变化、目录顺序变化或新增其他笔记不会改变既有 ID，重命名文件会改变 ID。规范化后发生碰撞会使构建失败。
+- 公开样例使用 frontmatter 中的固定 ID，并必须包含来源和权利字段。
+- `intake/<slug>/` 可用于整理项目材料，但知识构建不递归扫描子目录；项目证据和结论应整理到对应 engagement 的证据索引与结构化记录中。
+
+### 方法包、项目实例与证据
+
+方法的唯一内容源是 `data/method-pack.yaml`。项目实例位于 `data/engagements/<slug>/engagement.yaml`，证据索引位于该项目目录下的 `evidence/index.yaml`。项目实例钉住方法包版本，并记录关卡证据、结论出处、指标数值、准入与验收信息。
+
+网站读取 `public/data/` 下编译后的 JSON；修改 `data/` 或知识输入后需重新运行 `npm run build:data`。向量构建失败时主构建可以保留关键词检索回退，但这不等于语义检索验收通过。
+
+主要校验包括：
+
+- LINT-01：方法包结构。
+- LINT-02～05：关卡证据、结论出处、指标复算与方法版本漂移。
+- LINT-06～07：用例准入与验收契约。
+- LINT-08～10：评测完整性、失败聚类映射与发布回归门禁。
+
+正负向 fixture、评测命令与发布证据要求见 [测试与发布验收](docs/testing.md)。
+
+## 用户数据与公开边界
+
+`.gitignore` 默认保护本地依赖、环境变量、实际 MCP 配置、原始材料、生成知识和用户项目：
+
+- `intake/`、`public/data/`、`dist/`、`.cache/`、`.env` 和 `.trae/mcp.json` 不入库。
+- `data/engagements/*` 下的用户项目默认不入库，仅取反保留 `demo-xinglan-retail` 目录及其公开演示内容。
+- `data/knowledge/notes/`、`data/knowledge/index.yaml` 和 `data/knowledge/embedding-cache.json` 等生成产物不入库；公开原创摘要源文件保留在 `data/knowledge/samples/`。
+
+**Git 忽略不等于脱敏，也不会自动取消跟踪已入库文件。尤其不要公开、复制或部署私人工作环境中的 `public/data/`：其中可能包含 intake 清洗后的完整知识正文、项目事实、证据和向量索引。** 公开发布前应仅从已审查的公开输入重新构建，并检查最终包，而不是假定目录名或忽略规则能替代人工审查。
+
+浏览器中的交互状态保存在当前浏览器的 `localStorage`；知识上传和新建项目等本地 API 会写入本机目录。更多数据位置、网络行为和清理边界见 [隐私说明](docs/privacy.md)。
+
+## 双受众成果展示
+
+默认命令为虚构 demo 同时构建客户受众与公众受众两套静态文件：
+
+```bash
+npm run showcase
+```
+
+输出分别位于 `dist/showcase/client/` 和 `dist/showcase/public/`。也可显式执行等价命令：
+
+```bash
+node scripts/build-showcase.mjs --engagement demo-xinglan-retail --output dist/showcase
+```
+
+只构建一个受众时：
+
+```bash
+node scripts/build-showcase.mjs --engagement demo-xinglan-retail --audience client
+node scripts/build-showcase.mjs --engagement demo-xinglan-retail --audience public
+```
+
+展示构建使用字段白名单，按受众选择摘要、亮点和成果，并将本地成果复制到各自独立的 `assets/`。公众受众的阶段、验收与指标必须显式开启；未声明受众的成果默认仅进入客户版本。静态页不依赖本地 API，不接受 `javascript:`、`data:` 或 `file:` 成果链接。
+
+**`client` 和 `public` 只是内容视图，不是权限系统。生成的展示没有密码、有效期或访问撤销能力；任何获得文件或链接的人都能查看和转发。不得把客户版当作机密分享方案，公开前仍须逐页、逐附件核查。** 详见 [安全说明](docs/security.md)。
+
+## 测试与验收
+
+```bash
+npm run test:oss        # Node 运行时、开源契约、知识稳定 ID、双受众展示及扩展安全测试
+npm run lint            # 方法包与全部项目实例
+node --check server.js  # 服务入口语法检查
+npm run test:retrieval  # 真实本地向量与实际 HTTP 检索验收
+```
+
+`test:oss` 包含运行时版本测试和 `showcase-extended.test.mjs`，不会因为 mock 或静态快照通过而替代真实检索。`test:retrieval` 会先检查 Node.js 版本，再依次重建知识和嵌入并运行真实检索脚本，可能访问模型镜像；其 Top1、小节命中和原始响应只能以实际运行结果为准，不能由文档或其他测试推定。
+
+数据变更至少运行 `npm run lint`、`npm run build:data` 和相关测试。贡献流程、测试先行要求与禁止提交内容见 [贡献指南](CONTRIBUTING.md)。
+
+## MCP 知识服务
+
+仓库仅提供不含绝对路径的 `.trae/mcp.example.json`，实际 `.trae/mcp.json` 被 Git 忽略。复制示例后，在仓库根目录由 Trae 重新加载 MCP：
+
+```bash
+cp .trae/mcp.example.json .trae/mcp.json
+```
+
+也可直接启动 stdio 服务：
+
+```bash
+npm run mcp:knowledge
+```
+
+服务提供知识、方法、关卡、项目与评测查询工具。自测命令：
+
+```bash
+node scripts/mcp-knowledge-server.mjs --selftest
+node scripts/mcp-knowledge-server.mjs --eval-selftest
+```
+
+MCP 继承本地知识库的内容边界；配置、日志和检索内容不得被当作可公开材料直接提交。
+
+## 页面与静态部署
+
+| 路径 | 模块 |
+| --- | --- |
+| `#/` | 交付驾驶舱、准入、验收、评测与失败聚类 |
+| `#/playbook` | 方法库 |
+| `#/source` | 事实源与校验 |
+| `#/knowledge` | 知识与检索 |
+
+前端使用原生 HTML、CSS 和 JavaScript ES Modules，服务入口使用 Node.js 内置 HTTP 模块。`public/` 可作为静态目录托管，但静态托管没有上传、新建项目和语义检索 API；知识页会回退到关键词过滤。静态部署前必须重新审查全部生成 JSON 和附件，不能发布私人工作环境的 `public/data/`。
+
+## 限制
+
+- 这是交付组织与证据核查工具，不是自动证明业务价值、合规或生产质量的系统。
+- 唯一项目是虚构演示；模拟评测、签到式文档或界面状态不能替代真实现场证据。
+- 本地服务没有身份认证、密码、TLS、分享有效期或访问撤销能力，默认回环监听不是完整安全方案。
+- 语义检索依赖本地模型和生成索引；未建索引、模型不可用或纯静态托管时只能使用能力受限的回退。
+- 白名单和危险 URL 校验只能降低风险，不能识别文本、图片、PDF 或视频中所有敏感和危险内容。
+- 首版未提供通用 LLM API 配置、密钥托管或在线模型调用；本地嵌入检索不需要 LLM API Key，也不要求用户把密钥填入公开仓库。
+- 真实检索、真实项目影子运行和发布回归必须分别执行并留证；其他测试通过不代表这些验收已经完成。
+
+## 作者与许可
+
+作者：**Fang Honggang**。
+
+本项目以 [MIT License](LICENSE) 发布。公开摘要所引用的原始资料不属于本项目再许可范围，其权利归相应权利人所有。

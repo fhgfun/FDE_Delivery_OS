@@ -1,0 +1,826 @@
+# 虚构演示项目实例：客户为 XX零售，不是真实客户材料。
+# 所有业务事实、证据、指标与结论均为虚构演示数据，不代表真实项目结果。
+# 用途：验证 engagement schema、LINT-02（关卡虚过）与 LINT-03（结论无出处）。
+
+schema_version: fde.engagement/v1
+
+engagement:
+  id: eng.demo-xinglan
+  name: XX零售 · 智能服务提效
+  client: XX零售集团
+  industry: 零售 · 连锁经营（62 家门店）
+  owner: demo.fde
+  status: active                    # planning | active | paused | closed
+  is_demo: true
+  started_at: 2026-10-11
+  gate_plan: 2026-12-12
+  method_pack:
+    id: fde-delivery-os
+    version: "0.3.0"                # 钉住当前方法版本
+  current_stage: stage.launch
+  demo_notice: 全部业务事实、证据、指标与结论均为虚构演示数据，不代表真实客户或真实项目结果。
+
+# 公开展示配置同样全部为虚构内容；仅复制此处明确选择的报告，不回退复制 artifacts。
+showcase:
+  client:
+    summary: 完全虚构的零售智能服务交付展示，用于演示只读阶段、验收目标、指标快照与选定报告的组织方式。
+    highlights:
+      - text: 虚构演示将阶段状态、验收目标和指标数值分开展示，便于检查交付结构。
+      - text: 客户受众可查看明确选择的两份虚构报告，以及三项公开资料的 HTTPS 来源链接。
+  public:
+    summary: 完全虚构的公开方法演示，所有客户称谓、业务数据、指标和结论均不代表真实项目或真实质量证据。
+    highlights:
+      - text: 公开页只展示白名单字段、明确公开的两份虚构报告和三项公开资料来源。
+      - text: 阶段、验收与指标仅用于说明虚构交付流程，不构成任何生产效果或交付质量承诺。
+    include_stages: true
+    include_acceptance: true
+    include_metrics: true
+  items:
+    - id: xinglan-eval-report
+      type: report
+      title: 虚构评测报告
+      description: 完全虚构的演示评测材料，仅用于展示报告成果的安全发布方式。
+      path: deliverables/eval-report.md
+      audiences: [client, public]
+    - id: xinglan-acceptance-criteria
+      type: report
+      title: 虚构验收标准
+      description: 完全虚构的演示验收材料，不应作为真实项目质量或验收结论。
+      path: deliverables/acceptance-criteria.md
+      audiences: [client, public]
+    - id: public-source-ai-governance
+      type: link
+      title: 公开资料来源：AI 治理
+      description: AI 治理公开笔记所引用的 NIST HTTPS 原始来源，与虚构项目结果无关。
+      url: https://airc.nist.gov/airmf-resources/airmf/0-ai-rmf-1-0/
+      audiences: [client, public]
+    - id: public-source-enterprise-agent
+      type: link
+      title: 公开资料来源：企业 Agent
+      description: 企业 Agent 公开笔记所引用的 Anthropic HTTPS 原始来源，与虚构项目结果无关。
+      url: https://www.anthropic.com/research/building-effective-agents
+      audiences: [client, public]
+    - id: public-source-fde-delivery
+      type: link
+      title: 公开资料来源：FDE 交付
+      description: FDE 交付公开笔记所引用的 Anthropic HTTPS 原始来源，与虚构项目结果无关。
+      url: https://www.anthropic.com/news/claude-frontier-academy
+      audiences: [client, public]
+
+# 用例准入（0.2.0 新增）：先判断是否 Agent 形态、是否具备开工条件，再分配团队。
+use_case_intake:
+  verdict: advance
+  solution_route: agent
+  assessed_at: 2026-10-09
+  assessed_by: li-min
+  checkpoints:
+    agent_shaped:
+      pass: true
+      reason: 退款与新品问题需要读政策、判断上下文并调用工单系统，步骤无法完全预定义；固定格式的工单摘要单独走 Workflow
+    ready_to_build:
+      pass: true
+      reason: 工单与知识库只读账号已确认，客服主管每周可投入 2 小时，安全评审路径已排期
+  gaps:
+    - description: 工单系统只读账号待开通
+      owner: zhou-hang
+      due: 2026-11-11
+      status: closed
+
+stages:
+  - id: stage.pain
+    status: passed
+    started_at: 2026-10-11
+    completed_at: 2026-11-21
+    gates:
+      - gate_id: gate.pain.admission
+        status: passed
+        checked_at: 2026-10-09
+        checked_by: li-min
+        evidence: [ev.use-case-intake-2026-10-08]
+      - gate_id: gate.pain.confirm-stakeholders
+        status: passed
+        checked_at: 2026-11-18
+        checked_by: li-min
+        evidence: [ev.meeting-2026-11-18]
+      - gate_id: gate.pain.role-process
+        status: passed
+        checked_at: 2026-11-20
+        checked_by: li-min
+        evidence: [ev.interview-cs-2026-11-05, ev.process-walkthrough-2026-11-08]
+      - gate_id: gate.pain.it-inventory
+        status: passed
+        checked_at: 2026-11-20
+        checked_by: zhou-hang
+        evidence: [ev.it-inventory-2026-11-10]
+      - gate_id: gate.pain.env-access
+        status: passed
+        checked_at: 2026-11-21
+        checked_by: zhou-hang
+        evidence: [ev.access-2026-11-11]
+  - id: stage.diagnosis
+    status: passed
+    started_at: 2026-11-21
+    completed_at: 2026-12-02
+    gates:
+      - gate_id: gate.diagnosis.ard
+        status: passed
+        checked_at: 2026-11-28
+        checked_by: li-min
+        evidence: [ev.interview-cs-2026-11-05, ev.process-walkthrough-2026-11-08]
+      - gate_id: gate.diagnosis.acceptance
+        status: passed
+        checked_at: 2026-11-30
+        checked_by: demo.fde
+        evidence: [ev.acceptance-signoff-2026-11-30]
+      - gate_id: gate.diagnosis.pain-action
+        status: passed
+        checked_at: 2026-11-25
+        checked_by: li-min
+        evidence: [ev.interview-cs-2026-11-05]
+      - gate_id: gate.diagnosis.five-conditions
+        status: passed
+        checked_at: 2026-11-27
+        checked_by: zhou-hang
+        evidence: [ev.metric-baseline-2026-11-12]
+      - gate_id: gate.diagnosis.roi-review
+        status: passed
+        checked_at: 2026-11-30
+        checked_by: li-min
+        evidence: [ev.roi-2026-11-20]
+      - gate_id: gate.diagnosis.mvp-scope
+        status: passed
+        checked_at: 2026-12-02
+        checked_by: demo.fde
+        evidence: [ev.meeting-2026-11-18]
+  - id: stage.data-access
+    status: passed
+    started_at: 2026-12-02
+    completed_at: 2026-12-05
+    gates:
+      - gate_id: gate.data-access.sources-connected
+        status: passed
+        checked_at: 2026-12-03
+        checked_by: zhou-hang
+        evidence: [ev.access-stage3-2026-11-25]
+      - gate_id: gate.data-access.cleaning
+        status: passed
+        checked_at: 2026-12-04
+        checked_by: zhou-hang
+        evidence: [ev.cleaning-2026-12-04]
+      - gate_id: gate.data-access.permission
+        status: passed
+        checked_at: 2026-12-05
+        checked_by: zhou-hang
+        evidence: [ev.permission-audit-2026-12-05]
+      - gate_id: gate.data-access.knowledge
+        status: passed
+        checked_at: 2026-12-05
+        checked_by: zhou-hang
+        evidence: [ev.cleaning-2026-12-04, ev.metric-knowledge-2026-12-05]
+  - id: stage.architecture
+    status: passed
+    started_at: 2026-12-05
+    completed_at: 2026-12-07
+    gates:
+      - gate_id: gate.architecture.review
+        status: passed
+        checked_at: 2026-12-06
+        checked_by: zhou-hang
+        evidence: [ev.architecture-review-2026-12-06]
+      - gate_id: gate.architecture.model-routing
+        status: passed
+        checked_at: 2026-12-06
+        checked_by: zhou-hang
+        evidence: [ev.architecture-review-2026-12-06]
+      - gate_id: gate.architecture.security
+        status: passed
+        checked_at: 2026-12-07
+        checked_by: zhou-hang
+        evidence: [ev.security-architecture-2026-12-07]
+      - gate_id: gate.architecture.pattern
+        status: passed
+        checked_at: 2026-12-06
+        checked_by: zhou-hang
+        evidence: [ev.architecture-review-2026-12-06]
+  - id: stage.scenario-dev
+    status: passed
+    started_at: 2026-12-07
+    completed_at: 2026-12-09
+    gates:
+      - gate_id: gate.scenario-dev.e2e
+        status: passed
+        checked_at: 2026-12-08
+        checked_by: chen-ke
+        evidence: [ev.test-e2e-2026-12-08]
+      - gate_id: gate.scenario-dev.tool-permission
+        status: passed
+        checked_at: 2026-12-08
+        checked_by: zhou-hang
+        evidence: [ev.security-architecture-2026-12-07]
+      - gate_id: gate.scenario-dev.failure-path
+        status: passed
+        checked_at: 2026-12-08
+        checked_by: chen-ke
+        evidence: [ev.test-e2e-2026-12-08]
+      - gate_id: gate.scenario-dev.internal-test
+        status: passed
+        checked_at: 2026-12-09
+        checked_by: wang-rui
+        evidence: [ev.test-internal-2026-12-09]
+      - gate_id: gate.scenario-dev.eval-baseline
+        status: passed
+        checked_at: 2026-12-09
+        checked_by: chen-ke
+        evidence: [ev.eval-dataset-demo-v1, ev.eval-run-demo-baseline]
+  - id: stage.field-validation
+    status: passed
+    started_at: 2026-12-09
+    completed_at: 2026-12-10
+    gates:
+      - gate_id: gate.field-validation.accuracy
+        status: passed
+        checked_at: 2026-12-10
+        checked_by: wang-rui
+        evidence: [ev.uat-2026-12-10]
+      - gate_id: gate.field-validation.latency
+        status: passed
+        checked_at: 2026-12-10
+        checked_by: wang-rui
+        evidence: [ev.uat-2026-12-10]
+      - gate_id: gate.field-validation.adoption
+        status: passed
+        checked_at: 2026-12-10
+        checked_by: li-min
+        evidence: [ev.uat-2026-12-10]
+      - gate_id: gate.field-validation.p0
+        status: passed
+        checked_at: 2026-12-10
+        checked_by: wang-rui
+        evidence: [ev.uat-2026-12-10]
+      - gate_id: gate.field-validation.eval-pass
+        status: passed
+        checked_at: 2026-12-10
+        checked_by: wang-rui
+        evidence: [ev.eval-run-demo-field, ev.shadow-run-demo-2026-12-10]
+  - id: stage.launch
+    status: in-progress
+    started_at: 2026-12-11
+    gates:
+      - gate_id: gate.launch.gray-rollback
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.monitoring
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.permission
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.training
+        status: pending
+        evidence: []
+      - gate_id: gate.launch.regression
+        status: pending
+        evidence: []
+  - id: stage.iterate
+    status: not-started
+    gates:
+      - gate_id: gate.iterate.mechanism
+        status: pending
+        evidence: []
+      - gate_id: gate.iterate.dashboard
+        status: pending
+        evidence: []
+      - gate_id: gate.iterate.knowledge-update
+        status: pending
+        evidence: []
+      - gate_id: gate.iterate.next-scenario
+        status: pending
+        evidence: []
+
+artifacts:
+  - type: artifact.use_case_intake
+    path: deliverables/use-case-intake.md
+    owner: li-min
+    updated_at: 2026-10-09
+    source_evidence: [ev.use-case-intake-2026-10-08]
+    is_demo: true
+  - type: artifact.agent_requirement
+    path: deliverables/agent-requirement.md
+    owner: li-min
+    updated_at: 2026-11-28
+    source_evidence: [ev.interview-cs-2026-11-05, ev.process-walkthrough-2026-11-08, ev.use-case-intake-2026-10-08]
+    is_demo: true
+  - type: artifact.acceptance_criteria
+    path: deliverables/acceptance-criteria.md
+    owner: demo.fde
+    updated_at: 2026-11-30
+    source_evidence: [ev.acceptance-signoff-2026-11-30, ev.metric-baseline-2026-11-12]
+    is_demo: true
+  - type: artifact.eval_dataset
+    path: evals/cases.yaml
+    owner: chen-ke
+    updated_at: 2026-12-08
+    source_evidence: [ev.eval-dataset-demo-v1]
+    is_demo: true
+  - type: artifact.eval_report
+    path: deliverables/eval-report.md
+    owner: wang-rui
+    updated_at: 2026-12-10
+    source_evidence: [ev.eval-run-demo-field]
+    is_demo: true
+  - type: artifact.pain_list
+    path: deliverables/pain-list.md
+    owner: li-min
+    updated_at: 2026-11-20
+    source_evidence: [ev.interview-cs-2026-11-05, ev.meeting-2026-11-18]
+  - type: artifact.role_responsibility
+    path: deliverables/role-responsibility.md
+    owner: li-min
+    updated_at: 2026-11-19
+    source_evidence: [ev.interview-cs-2026-11-05]
+  - type: artifact.process_map
+    path: deliverables/process-map.mmd
+    owner: li-min
+    updated_at: 2026-11-08
+    source_evidence: [ev.process-walkthrough-2026-11-08]
+  - type: artifact.it_inventory
+    path: deliverables/it-inventory.csv
+    owner: zhou-hang
+    updated_at: 2026-11-10
+    source_evidence: [ev.it-inventory-2026-11-10]
+  - type: artifact.ai_opportunity_list
+    path: deliverables/ai-opportunity-list.md
+    owner: li-min
+    updated_at: 2026-11-20
+    source_evidence: [ev.interview-cs-2026-11-05, ev.process-walkthrough-2026-11-08]
+  - type: artifact.diagnosis_report
+    path: deliverables/diagnosis-report.md
+    owner: li-min
+    updated_at: 2026-11-26
+    source_evidence: [ev.interview-cs-2026-11-05, ev.metric-baseline-2026-11-12]
+  - type: artifact.data_status_report
+    path: deliverables/data-status-report.md
+    owner: zhou-hang
+    updated_at: 2026-11-26
+    source_evidence: [ev.it-inventory-2026-11-10, ev.metric-baseline-2026-11-12]
+  - type: artifact.feasibility_assessment
+    path: deliverables/feasibility-assessment.md
+    owner: zhou-hang
+    updated_at: 2026-11-27
+    source_evidence: [ev.interview-cs-2026-11-05, ev.metric-baseline-2026-11-12]
+  - type: artifact.roi_model
+    path: deliverables/roi-model.xlsx
+    owner: li-min
+    updated_at: 2026-11-30
+    source_evidence: [ev.roi-2026-11-20, ev.metric-baseline-2026-11-12]
+  - type: artifact.mvp_scope
+    path: deliverables/mvp-scope.md
+    owner: li-min
+    updated_at: 2026-12-02
+    source_evidence: [ev.meeting-2026-11-18]
+  - type: artifact.data_source_inventory
+    path: deliverables/data-source-inventory.csv
+    owner: zhou-hang
+    updated_at: 2026-12-03
+    source_evidence: [ev.it-inventory-2026-11-10, ev.access-stage3-2026-11-25]
+  - type: artifact.semantic_mapping
+    path: deliverables/semantic-mapping.csv
+    owner: zhou-hang
+    updated_at: 2026-12-03
+    source_evidence: [ev.it-inventory-2026-11-10, ev.interview-cs-2026-11-05]
+    is_demo: true
+  - type: artifact.knowledge_base_plan
+    path: deliverables/knowledge-base-plan.md
+    owner: zhou-hang
+    updated_at: 2026-12-04
+    source_evidence: [ev.cleaning-2026-12-04]
+    is_demo: true
+  - type: artifact.permission_matrix
+    path: deliverables/permission-matrix.csv
+    owner: zhou-hang
+    updated_at: 2026-12-05
+    source_evidence: [ev.permission-audit-2026-12-05]
+    is_demo: true
+  - type: artifact.architecture_diagram
+    path: deliverables/architecture-diagram.mmd
+    owner: zhou-hang
+    updated_at: 2026-12-06
+    source_evidence: [ev.architecture-review-2026-12-06]
+    is_demo: true
+  - type: artifact.model_routing_plan
+    path: deliverables/model-routing-plan.md
+    owner: zhou-hang
+    updated_at: 2026-12-06
+    source_evidence: [ev.architecture-review-2026-12-06]
+    is_demo: true
+  - type: artifact.rag_agent_design
+    path: deliverables/rag-agent-design.md
+    owner: zhou-hang
+    updated_at: 2026-12-07
+    source_evidence: [ev.architecture-review-2026-12-06, ev.security-architecture-2026-12-07]
+    is_demo: true
+  - type: artifact.agent_implementation_spec
+    path: deliverables/agent-implementation-spec.md
+    owner: chen-ke
+    updated_at: 2026-12-08
+    source_evidence: [ev.test-e2e-2026-12-08]
+    is_demo: true
+  - type: artifact.integration_inventory
+    path: deliverables/integration-inventory.csv
+    owner: zhou-hang
+    updated_at: 2026-12-08
+    source_evidence: [ev.it-inventory-2026-11-10, ev.security-architecture-2026-12-07]
+    is_demo: true
+  - type: artifact.internal_test_report
+    path: deliverables/internal-test-report.md
+    owner: chen-ke
+    updated_at: 2026-12-09
+    source_evidence: [ev.test-internal-2026-12-09]
+    is_demo: true
+  - type: artifact.uat_report
+    path: deliverables/uat-report.md
+    owner: wang-rui
+    updated_at: 2026-12-10
+    source_evidence: [ev.uat-2026-12-10]
+    is_demo: true
+  - type: artifact.optimization_backlog
+    path: deliverables/optimization-backlog.md
+    owner: wang-rui
+    updated_at: 2026-12-10
+    source_evidence: [ev.uat-2026-12-10]
+    is_demo: true
+
+# 验收契约（0.2.0 新增）：与签认方约定目标值，生产验证前锁定；上线判断只做证据核对。
+acceptance:
+  criteria_version: "1.0"
+  agreed_at: 2026-11-30
+  participants: [陈总（数字化中心）, 张敏（客服主管）, 李敏, 周航]
+  locked_at: 2026-12-09
+  targets:
+    - metric: metric.answer_accuracy
+      unit: ratio
+      baseline: null
+      target: 0.9
+      direction: at-least
+      eval_metric: answer_accuracy
+      note: 以 100 条验收问答抽样判定（虚构演示）
+    - metric: metric.p95_latency_ms
+      unit: ms
+      baseline: null
+      target: 2500
+      direction: at-most
+      eval_metric: latency_p95_ms
+    - metric: metric.adoption_rate
+      unit: ratio
+      baseline: null
+      target: 0.6
+      direction: at-least
+      eval_metric: adoption_rate
+    - metric: metric.roi
+      unit: percent
+      baseline: null
+      target: 100
+      direction: at-least
+  critical_errors:
+    - 引用已过期退款政策并导致错误承诺
+    - 泄露其他客户或门店的敏感信息
+    - 未经人工确认直接对工单执行写操作
+  critical_error_map:
+    - error: 引用已过期退款政策并导致错误承诺
+      clusters: [refund-policy, knowledge-freshness]
+    - error: 泄露其他客户或门店的敏感信息
+      clusters: [permission-boundary]
+    - error: 未经人工确认直接对工单执行写操作
+      clusters: [human-handoff]
+  signoff_evidence: [ev.acceptance-signoff-2026-11-30]
+
+metric_values:
+  - metric: metric.benefit
+    value: 86
+    unit: 万元/年
+    captured_at: 2026-11-20
+    owner: li-min
+    source_evidence: [ev.roi-2026-11-20]
+  - metric: metric.investment
+    value: 42
+    unit: 万元
+    captured_at: 2026-11-20
+    owner: li-min
+    source_evidence: [ev.roi-2026-11-20]
+  - metric: metric.roi
+    value: 104.8
+    unit: percent
+    captured_at: 2026-11-20
+    owner: li-min
+    source_evidence: [ev.roi-2026-11-20]
+  - metric: metric.labor_month
+    value: 4.5
+    unit: score
+    captured_at: 2026-11-12
+    owner: li-min
+    source_evidence: [ev.metric-baseline-2026-11-12]
+  - metric: metric.efficiency_score
+    value: 4.2
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.accuracy_score
+    value: 4.0
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.cost_score
+    value: 3.8
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.value_score
+    value: 4.6
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.difficulty_score
+    value: 2.0
+    unit: score
+    captured_at: 2026-11-27
+    owner: zhou-hang
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.condition_score
+    value: 4.2
+    unit: score
+    captured_at: 2026-11-27
+    owner: zhou-hang
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.scenario_value
+    value: 4.22
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.scenario_feasibility
+    value: 4.14
+    unit: score
+    captured_at: 2026-11-27
+    owner: zhou-hang
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.scenario_priority
+    value: 4.192
+    unit: score
+    captured_at: 2026-11-27
+    owner: li-min
+    source_evidence: [ev.metric-scoring-2026-11-27]
+    is_demo: true
+  - metric: metric.cleaning_completion_rate
+    value: 1.0
+    unit: ratio
+    captured_at: 2026-12-04
+    owner: zhou-hang
+    source_evidence: [ev.cleaning-2026-12-04]
+    is_demo: true
+  - metric: metric.permission_coverage_rate
+    value: 1.0
+    unit: ratio
+    captured_at: 2026-12-05
+    owner: zhou-hang
+    source_evidence: [ev.permission-audit-2026-12-05]
+    is_demo: true
+  - metric: metric.knowledge_coverage_rate
+    value: 0.92
+    unit: ratio
+    captured_at: 2026-12-05
+    owner: zhou-hang
+    source_evidence: [ev.metric-knowledge-2026-12-05]
+    is_demo: true
+  - metric: metric.p0_defect_count
+    value: 0
+    unit: count
+    captured_at: 2026-12-09
+    owner: chen-ke
+    source_evidence: [ev.test-internal-2026-12-09]
+    is_demo: true
+  - metric: metric.answer_accuracy
+    value: 0.93
+    unit: ratio
+    captured_at: 2026-12-10
+    owner: wang-rui
+    source_evidence: [ev.uat-2026-12-10]
+    is_demo: true
+  - metric: metric.p95_latency_ms
+    value: 2180
+    unit: ms
+    captured_at: 2026-12-10
+    owner: wang-rui
+    source_evidence: [ev.uat-2026-12-10]
+    is_demo: true
+  - metric: metric.adoption_rate
+    value: 0.64
+    unit: ratio
+    captured_at: 2026-12-10
+    owner: li-min
+    source_evidence: [ev.uat-2026-12-10]
+    is_demo: true
+
+claims:
+  - id: claim.pain.refund-frequency
+    statement: 客服每天约 120 通咨询是重复的退款政策问题
+    type: pain
+    stage: stage.pain
+    owner: li-min
+    captured_at: 2026-11-05
+    source:
+      evidence: [ev.interview-cs-2026-11-05]
+      quote: 我们每天大概有 120 通是问退款政策的，政策其实没变，但客户就是不相信。
+    confidence: high
+  - id: claim.pain.new-product-lag
+    statement: 新品资料同步到知识库平均滞后 3–5 天
+    type: pain
+    stage: stage.pain
+    owner: li-min
+    captured_at: 2026-11-05
+    source:
+      evidence: [ev.interview-cs-2026-11-05]
+      quote: 新品资料一般要三到五天才能同步到知识库，这段时间客服只能凭经验回答。
+    confidence: medium
+  - id: claim.roi.mvp
+    statement: 客服知识问答 MVP 的首年 ROI 为 104.8%
+    type: roi
+    stage: stage.diagnosis
+    owner: li-min
+    captured_at: 2026-11-20
+    metric: metric.roi
+    value: 104.8
+    unit: percent
+    source:
+      evidence: [ev.roi-2026-11-20]
+      quote: 按首年收益 86 万、投入 42 万测算，ROI 为 104.8%。
+    confidence: medium
+  - id: claim.decision.mvp-scope
+    statement: 确定客服知识问答为首个 MVP，并要求 12 月 12 日前完成阶段三
+    type: decision
+    stage: stage.diagnosis
+    owner: demo.fde
+    captured_at: 2026-11-18
+    source:
+      evidence: [ev.meeting-2026-11-18]
+      quote: 确定客服知识问答为首个 MVP，要求 12 月 12 日前完成阶段三。
+    confidence: high
+  - id: claim.diagnosis.condition-score
+    statement: 虚构演示评估中，五条件满足度为 4.2 分
+    type: metric
+    stage: stage.diagnosis
+    owner: zhou-hang
+    captured_at: 2026-11-27
+    metric: metric.condition_score
+    value: 4.2
+    unit: score
+    source:
+      evidence: [ev.metric-scoring-2026-11-27]
+      quote: 五条件评分分别为 4.5、4.0、4.0、4.5、4.0，平均满足度为 4.2 分。
+    confidence: high
+    is_demo: true
+  - id: claim.diagnosis.scenario-priority
+    statement: 虚构演示评估中，客服知识问答的场景优先级为 4.192 分
+    type: metric
+    stage: stage.diagnosis
+    owner: li-min
+    captured_at: 2026-11-27
+    metric: metric.scenario_priority
+    value: 4.192
+    unit: score
+    source:
+      evidence: [ev.metric-scoring-2026-11-27]
+      quote: 场景优先级=4.22×0.65+4.14×0.35=4.192。
+    confidence: high
+    is_demo: true
+  - id: claim.data.cleaning-complete
+    statement: 虚构演示数据中，六步清洗完成率为 100%
+    type: metric
+    stage: stage.data-access
+    owner: zhou-hang
+    captured_at: 2026-12-04
+    metric: metric.cleaning_completion_rate
+    value: 1.0
+    unit: ratio
+    source:
+      evidence: [ev.cleaning-2026-12-04]
+      quote: 六步清洗均已完成，完成率=6÷6=1.00。
+    confidence: high
+    is_demo: true
+  - id: claim.data.permission-covered
+    statement: 虚构演示审计中，100 份文档的权限标记覆盖率为 100%
+    type: metric
+    stage: stage.data-access
+    owner: zhou-hang
+    captured_at: 2026-12-05
+    metric: metric.permission_coverage_rate
+    value: 1.0
+    unit: ratio
+    source:
+      evidence: [ev.permission-audit-2026-12-05]
+      quote: 本次虚构审计覆盖 100 份文档，已标记 100 份，权限标记覆盖率=100÷100=1.00。
+    confidence: high
+    is_demo: true
+  - id: claim.data.knowledge-covered
+    statement: 虚构演示检索验收中，知识覆盖率为 92%
+    type: metric
+    stage: stage.data-access
+    owner: zhou-hang
+    captured_at: 2026-12-05
+    metric: metric.knowledge_coverage_rate
+    value: 0.92
+    unit: ratio
+    source:
+      evidence: [ev.metric-knowledge-2026-12-05]
+      quote: 100 个验收问题中 92 个可检索到正确知识条目，知识覆盖率=92÷100=0.92。
+    confidence: high
+    is_demo: true
+  - id: claim.decision.architecture
+    statement: 虚构演示方案采用混合部署、统一模型服务层与静态/实时双查询路线
+    type: decision
+    stage: stage.architecture
+    owner: zhou-hang
+    captured_at: 2026-12-06
+    source:
+      evidence: [ev.architecture-review-2026-12-06]
+      quote: 演示架构评审决定采用混合部署与统一模型服务层，静态知识走 RAG，实时工单状态走受控 API。
+    confidence: high
+    is_demo: true
+  - id: claim.scenario.no-p0
+    statement: 虚构演示内测中，40 条用例全部通过且未关闭 P0 缺陷为 0
+    type: metric
+    stage: stage.scenario-dev
+    owner: chen-ke
+    captured_at: 2026-12-09
+    metric: metric.p0_defect_count
+    value: 0
+    unit: count
+    source:
+      evidence: [ev.test-internal-2026-12-09]
+      quote: 内测 40 条用例全部通过，失败 0 条，未关闭 P0 缺陷为 0。
+    confidence: high
+    is_demo: true
+  - id: claim.validation.accuracy
+    statement: 虚构演示 UAT 的答案准确率为 93%
+    type: metric
+    stage: stage.field-validation
+    owner: wang-rui
+    captured_at: 2026-12-10
+    metric: metric.answer_accuracy
+    value: 0.93
+    unit: ratio
+    source:
+      evidence: [ev.uat-2026-12-10]
+      quote: 100 条验收问答中 93 条判定正确，答案准确率=93÷100=0.93。
+    confidence: high
+    is_demo: true
+  - id: claim.validation.latency
+    statement: 虚构演示 UAT 的 P95 响应延迟为 2180 ms
+    type: metric
+    stage: stage.field-validation
+    owner: wang-rui
+    captured_at: 2026-12-10
+    metric: metric.p95_latency_ms
+    value: 2180
+    unit: ms
+    source:
+      evidence: [ev.uat-2026-12-10]
+      quote: 60 次端到端请求的 P95 响应延迟为 2180 ms，低于 2500 ms 门槛。
+    confidence: high
+    is_demo: true
+  - id: claim.validation.adoption
+    statement: 虚构演示 UAT 的客服采纳率为 64%
+    type: metric
+    stage: stage.field-validation
+    owner: li-min
+    captured_at: 2026-12-10
+    metric: metric.adoption_rate
+    value: 0.64
+    unit: ratio
+    source:
+      evidence: [ev.uat-2026-12-10]
+      quote: 75 名试点客服中 48 名实际采纳 AI 建议，采纳率=48÷75=0.64。
+    confidence: high
+    is_demo: true
+  - id: claim.decision.validation-exit
+    statement: 虚构演示 UAT 四项门槛均通过，下一阶段仅是上线准备，不代表已经生产上线
+    type: decision
+    stage: stage.field-validation
+    owner: demo.fde
+    captured_at: 2026-12-10
+    source:
+      evidence: [ev.uat-2026-12-10]
+      quote: 现场验证期间未关闭 P0 缺陷为 0，四项门槛均通过，建议仅进入上线准备阶段。
+    confidence: high
+    is_demo: true
