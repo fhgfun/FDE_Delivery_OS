@@ -6,7 +6,7 @@
 
 ## 快速开始
 
-要求 **Node.js 20 或 22 LTS**（支持范围 `>=20 <23`）。**Node.js 23 及更高版本（包括 Node.js 25）尚未支持**；仓库已启用 `engine-strict`，也可运行 `node scripts/check-runtime.mjs` 做前置检查。当前未进行 macOS 实机验证，其他平台的测试结果不代表 macOS 已验证。
+要求 **Node.js 20 或 22 LTS**（支持范围 `>=20 <23`）。**Node.js 23 及更高版本（包括 Node.js 25）尚未支持**；仓库已启用 `engine-strict`，也可运行 `node scripts/check-runtime.mjs` 做前置检查。GitHub Actions 已在 Windows 与 macOS 的 Node.js 20/22 矩阵中实际运行并通过（见仓库 Actions 记录）；作者本机为 Windows + Node.js 22，未单独进行 macOS 手工验收，其他平台的测试结果不代表已完成人工验收。
 
 在仓库根目录运行：
 

@@ -4,9 +4,9 @@
 
 使用 **Node.js 20 或 22 LTS**（支持范围 `>=20 <23`）。Node.js 23 及更高版本（包括 Node.js 25）尚未支持；`.npmrc` 的 `engine-strict=true` 会在安装时拒绝不支持的版本，`test:retrieval` 也会先运行 `node scripts/check-runtime.mjs`，避免触发原生向量库。
 
-当前未进行 macOS 实机验证。测试记录应写明实际 Node.js 版本和操作系统，不得把其他平台的结果写成 macOS 已验证。
+GitHub Actions 工作流 `.github/workflows/ci.yml` 已在 Windows 与 macOS 的 Node.js 20/22 矩阵中实际运行并通过，并仅上传由公开演示生成的 `dist/test-evidence` 和 `dist/showcase`。矩阵通过可视为对应平台与版本的自动化验证，但不能替代真实项目现场验收和人工代码审查。
 
-GitHub Actions 工作流 `.github/workflows/ci.yml` 是 macOS 验证入口，在 Windows、macOS 与 Node.js 20/22 矩阵中运行同一套检查，并仅上传由公开演示生成的 `dist/test-evidence` 和 `dist/showcase`。该工作流当前尚未实际运行，因此不得标记 CI 或 macOS 验证通过；只有对应运行成功并核查日志与 artifact 后，才能更新验证状态。
+作者本机为 Windows + Node.js 22，未单独进行 macOS 手工验收。引用 macOS 结论时应同时给出对应的 Actions 运行记录；没有运行记录支撑时，不得写成已验证。
 
 ## 测试层级
 
