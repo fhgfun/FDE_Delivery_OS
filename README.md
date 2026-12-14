@@ -111,6 +111,12 @@ node scripts/build-showcase.mjs --engagement demo-xinglan-retail --audience publ
 
 **`client` 和 `public` 只是内容视图，不是权限系统。生成的展示没有密码、有效期或访问撤销能力；任何获得文件或链接的人都能查看和转发。不得把客户版当作机密分享方案，公开前仍须逐页、逐附件核查。** 详见 [安全说明](docs/security.md)。
 
+虚构 demo（`demo-xinglan-retail`）的**公众受众页**已发布在 GitHub Pages：
+
+<https://fhgfun.github.io/fde-showcase/>
+
+该站点只包含 `public` 受众内容；客户受众页不对外发布，需要时以静态包单独交付。站点没有访问控制，可能被搜索引擎收录，因此只适合放虚构或已脱敏的内容。
+
 ## 测试与验收
 
 ```bash
