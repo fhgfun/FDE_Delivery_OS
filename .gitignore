@@ -36,3 +36,6 @@ data/engagements/*
 data/knowledge/notes/
 data/knowledge/index.yaml
 data/knowledge/embedding-cache.json
+
+# 经验推荐快照为生成产物，不入库；经验卡与决策记录本身需要入库
+data/experiences/recommendations/

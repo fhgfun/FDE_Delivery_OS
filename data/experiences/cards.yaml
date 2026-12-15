@@ -1,0 +1,89 @@
+# 合成示例经验卡：用于理解 schema、校验规则与推荐机制。
+# 全部内容为虚构演示，来源项目是 is_demo=true 的 demo-xinglan-retail，
+# 不代表任何真实客户项目、真实结论或真实业务收益。
+#
+# 状态流转：draft → approved / rejected；过期后置为 deprecated。
+# 只有 status=approved 且 review.verdict=approve 的卡片才会被推荐。
+
+schema_version: fde.experiences/v1
+
+cards:
+  - id: exp.demo-freeze-eval-before-tuning
+    demo: true
+    title: 先冻结回归集再调优，指标达标不等于关卡通过
+    status: approved
+    scope:
+      industries: []
+      method_stages: [stage.scenario-dev, stage.field-validation]
+      problem_tags: [eval-discipline, regression]
+    problem: 调优过程中容易顺手改题或改判定口径，导致分数不可比，也容易把“测试通过”当成“关卡通过”。
+    practice: 先固定题目、判定口径与数据集 hash，每次运行追加独立运行记录并保存版本指纹，逐题对比修复与回退。
+    expected_result: 虚构演示中两次运行都保留记录，逐题差异可见，遗留失败项持续暴露而不是被平均分掩盖。
+    limits:
+      - 合成示例，不代表真实项目结果
+      - 小样本题库只能发现明显回退，不作为对外质量结论
+      - 指标达标仍需证据、签认和关卡校验，不能自动放行
+    source:
+      engagement: eng.demo-xinglan
+      method_pack_version: '0.3.0'
+      evidence: [ev.eval-dataset-demo-v1, ev.eval-run-demo-baseline, ev.eval-run-demo-field]
+    review:
+      verdict: approve
+      reviewed_by: demo.reviewer
+      reviewed_at: '2026-12-14'
+      note: 合成示例，仅用于演示审核状态
+
+  - id: exp.demo-shadow-run-before-field
+    demo: true
+    title: 进入现场验证前先做影子运行，人机对照后再放量
+    status: approved
+    scope:
+      industries: []
+      method_stages: [stage.field-validation]
+      problem_tags: [shadow-run, human-in-the-loop]
+    problem: 直接进入现场全量使用，会把人机判断分歧、接管原因和边界条件一次性暴露给真实用户。
+    practice: 在隔离或只读条件下让 Agent 与人工用同一套判定跑同一批在途案例，输出人机对照表与接管原因清单。
+    expected_result: 虚构演示先完成影子运行，把分歧集中在少数案例上，再决定是否进入现场验证出口。
+    limits:
+      - 合成示例，不代表真实项目结果
+      - 影子运行通过不等于现场验收通过
+      - 需要人工确认接管原因，不能让 Agent 自评
+    source:
+      engagement: eng.demo-xinglan
+      method_pack_version: '0.3.0'
+      evidence: [ev.shadow-run-demo-2026-12-10, ev.metric-baseline-2026-11-12]
+    review:
+      verdict: approve
+      reviewed_by: demo.reviewer
+      reviewed_at: '2026-12-14'
+      note: 合成示例，仅用于演示审核状态
+
+  - id: exp.demo-roi-as-hypothesis
+    demo: true
+    title: 工时 ROI 是价值假设，不是已实现现金收益
+    status: draft
+    scope:
+      industries: []
+      method_stages: [stage.diagnosis]
+      problem_tags: [value-quantification, roi]
+    problem: 用节省工时乘小时单价算出的收益，很容易被当成已经落袋的现金节省或对外报价依据。
+    practice: 把释放工时、折算时间价值、实际现金节省、新增收入分列记录，写明假设、单价来源与复核周期。
+    expected_result: 价值主张可以讨论和迭代，但在有实测工时与财务确认前，不输出正式 ROI 结论。
+    limits:
+      - 合成示例，不代表真实项目结果
+      - 工时释放不等于减员或现金节省
+      - 未审核，不应出现在任何项目推荐里
+    source:
+      engagement: eng.demo-xinglan
+      method_pack_version: '0.3.0'
+      evidence: [ev.roi-2026-11-20]
+    review:
+      verdict: unreviewed
+      reviewed_by: null
+      reviewed_at: null
+      note: null
+    value_claim:
+      status: hypothesis
+      basis: 虚构演示中的工时假设，不含真实金额
+      amount: '0'
+      unit: 元

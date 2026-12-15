@@ -1,0 +1,6 @@
+# 经验采纳/驳回留痕；只追加，不覆盖历史。
+# 由 npm run experience:decide 写入，内容为虚构演示。
+
+schema_version: fde.experience-decisions/v1
+
+decisions: []

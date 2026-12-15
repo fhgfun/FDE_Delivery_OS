@@ -81,6 +81,33 @@ npm run build:data      # 完整校验、知识构建和增量向量构建
 
 正负向 fixture、评测命令与发布证据要求见 [测试与发布验收](docs/testing.md)。
 
+## 示例经验卡与推荐
+
+`data/experiences/cards.yaml` 提供三张**合成示例经验卡**，用于理解经验闭环的 schema、校验规则和推荐机制。它们全部标记 `demo: true`，来源为虚构项目 `demo-xinglan-retail`，不代表任何真实客户项目或真实业务收益。
+
+| 卡片 | 状态 | 演示重点 |
+| --- | --- | --- |
+| `exp.demo-freeze-eval-before-tuning` | approved | 先冻结回归集再调优，指标达标不放行关卡 |
+| `exp.demo-shadow-run-before-field` | approved | 进入现场验证前先做影子运行与人机对照 |
+| `exp.demo-roi-as-hypothesis` | draft | 未审核卡不会出现在任何推荐里 |
+
+```bash
+npm run lint:experience                 # 校验证据引用、正文长度与公开边界
+npm run experience:recommend -- --engagement <项目 slug> --stage stage.scenario-dev --tag eval-discipline
+npm run experience:review -- --card <卡片 id> --verdict approve --by <审核人>
+npm run experience:decide -- --card <卡片 id> --engagement <项目 slug> --decision adopt --reason "<理由>"
+```
+
+规则：
+
+- 只有 `status: approved` 且 `review.verdict: approve` 的卡片会被推荐；`draft`、`rejected`、`deprecated` 一律排除。
+- **公开版只允许经验卡引用 `is_demo: true` 的虚构项目**（`EXP-13`），防止真实客户项目被带进公开仓库。
+- 卡片必须显式声明 `demo: true`（`EXP-12`），正文有长度上限，且禁止绝对路径与私有标记。
+- 推荐只输出卡片与证据 id，写入 `data/experiences/recommendations/<slug>.yaml` 并标记 `gate_effect: none`；该目录是生成产物，不入库。
+- 经验不能修改方法包，也不能让关卡通过；采纳与驳回追加到 `data/experiences/decisions.yaml`，历史不可覆盖。
+
+由于公开仓库只有一个虚构项目，而**来源项目不会推荐自己的经验**，对 `demo-xinglan-retail` 执行推荐会返回 0 条。想看效果可先 `npm run intake:new` 建一个空白项目，再对它执行推荐。
+
 ## 用户数据与公开边界
 
 `.gitignore` 默认保护本地依赖、环境变量、实际 MCP 配置、原始材料、生成知识和用户项目：

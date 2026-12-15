@@ -36,6 +36,8 @@ jobs:
           npm run lint:version:fixture
           npm run lint:admission:fixture
           npm run lint:eval:fixture
+      - name: Lint experiences
+        run: npm run lint:experience
       - name: Test open-source contracts
         run: npm run test:oss
       - name: Test real retrieval
