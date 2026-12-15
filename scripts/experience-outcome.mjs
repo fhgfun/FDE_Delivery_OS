@@ -16,6 +16,8 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import YAML from 'yaml';
 
+import { FAILURE_DIMENSIONS } from './experience.mjs';
+
 export const OUTCOME_SCHEMA = 'fde.experience-outcomes/v1';
 export const OUTCOME_VERDICTS = new Set(['effective', 'ineffective', 'inconclusive']);
 
@@ -103,6 +105,27 @@ export function validateOutcomes(doc, context = {}) {
     if (!isText(item.reason)) {
       findings.push(finding('EXP-16', `${path}.reason`, '必须写明判断理由'));
     }
+
+    // 跨项目失效条件：判定无效必须归因到受控维度，否则只是无法复用的主观结论。
+    const conditions = Array.isArray(item.failure_conditions) ? item.failure_conditions : [];
+    if (item.verdict === 'ineffective' && conditions.length === 0) {
+      findings.push(finding('EXP-27', `${path}.failure_conditions`, '判定无效必须写明失效条件（维度 + 说明）'));
+    }
+    conditions.forEach((condition, conditionIndex) => {
+      const conditionPath = `${path}.failure_conditions[${conditionIndex}]`;
+      if (!isObject(condition)) {
+        findings.push(finding('EXP-27', conditionPath, '失效条件必须是对象'));
+        return;
+      }
+      if (!FAILURE_DIMENSIONS.has(condition.dimension)) {
+        findings.push(
+          finding('EXP-28', `${conditionPath}.dimension`, `失效维度必须是：${[...FAILURE_DIMENSIONS].join(' / ')}`),
+        );
+      }
+      if (!isText(condition.detail)) {
+        findings.push(finding('EXP-29', `${conditionPath}.detail`, '失效条件必须写明具体说明'));
+      }
+    });
     if (!isText(item.recorded_at) || Number.isNaN(Date.parse(item.recorded_at))) {
       findings.push(finding('EXP-16', `${path}.recorded_at`, '必须记录可解析的回填时间'));
     }
@@ -194,6 +217,19 @@ export async function recordOutcome(filePath, entry = {}, context = {}) {
   if (!OUTCOME_VERDICTS.has(entry.verdict)) throw new Error('verdict 必须是 effective/ineffective/inconclusive');
   if (!isText(entry.reason)) throw new Error('必须写明判断理由');
 
+  const conditions = (Array.isArray(entry.failure_conditions) ? entry.failure_conditions : [])
+    .map((item) => ({
+      dimension: isText(item?.dimension) ? item.dimension.trim() : 'other',
+      detail: isText(item?.detail) ? item.detail.trim() : '',
+    }))
+    .filter((item) => isText(item.detail));
+  if (entry.verdict === 'ineffective' && conditions.length === 0) {
+    throw new Error('判定无效必须写明失效条件（--failure 维度|说明）');
+  }
+  for (const item of conditions) {
+    if (!FAILURE_DIMENSIONS.has(item.dimension)) throw new Error(`未知失效维度：${item.dimension}`);
+  }
+
   const existing = existsSync(filePath)
     ? YAML.parse(await readFile(filePath, 'utf8')) ?? {}
     : { schema_version: OUTCOME_SCHEMA, outcomes: [] };
@@ -203,6 +239,7 @@ export async function recordOutcome(filePath, entry = {}, context = {}) {
     engagement: entry.engagement,
     verdict: entry.verdict,
     reason: entry.reason.trim(),
+    failure_conditions: conditions,
     evidence: textArray(entry.evidence),
     recorded_at: entry.recorded_at || new Date().toISOString(),
     by: entry.by || process.env.FDE_OWNER || 'local-owner',

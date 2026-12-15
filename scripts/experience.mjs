@@ -20,6 +20,21 @@ export const CARD_STATUSES = new Set(['draft', 'approved', 'rejected', 'deprecat
 export const REVIEW_VERDICTS = new Set(['unreviewed', 'approve', 'reject']);
 export const DECISIONS = new Set(['adopt', 'reject']);
 
+/**
+ * 失效维度：跨项目复用失败时，必须归因到受控维度，而不是只写一句“效果不好”。
+ * 这样同一经验在多个项目失效时，能看出失效是否集中在一个原因上。
+ */
+export const FAILURE_DIMENSIONS = new Set([
+  'model_change',
+  'corpus_scale',
+  'latency_budget',
+  'data_quality',
+  'team_capacity',
+  'regulatory',
+  'tooling_change',
+  'other',
+]);
+
 const MAX_TEXT = 400;
 const MAX_LIMIT_ITEMS = 8;
 const MAX_LIMIT_TEXT = 200;
@@ -314,6 +329,25 @@ export function summarizeOutcomes(cardId, outcomes = [], engagementId = null) {
   const previouslyIneffectiveHere =
     Boolean(engagementId) && items.some((item) => item.verdict === 'ineffective' && item.engagement === engagementId);
   const confidence = decided >= 4 ? 'high' : decided >= 2 ? 'medium' : 'low';
+
+  // 跨项目失效条件：把各项目的失效原因按维度 + 说明聚合，便于看出是否是同一原因反复出现。
+  const conditionMap = new Map();
+  for (const item of items) {
+    if (item.verdict !== 'ineffective') continue;
+    for (const condition of Array.isArray(item.failure_conditions) ? item.failure_conditions : []) {
+      const dimension = isText(condition?.dimension) ? condition.dimension : 'other';
+      const detail = isText(condition?.detail) ? condition.detail : '';
+      const key = `${dimension}@@${detail}`;
+      const entry = conditionMap.get(key) ?? { dimension, detail, count: 0, engagements: [] };
+      entry.count += 1;
+      if (isText(item.engagement) && !entry.engagements.includes(item.engagement)) {
+        entry.engagements.push(item.engagement);
+      }
+      conditionMap.set(key, entry);
+    }
+  }
+  const failureConditions = [...conditionMap.values()].sort((a, b) => b.count - a.count);
+
   return {
     effective,
     ineffective,
@@ -322,6 +356,8 @@ export function summarizeOutcomes(cardId, outcomes = [], engagementId = null) {
     score: Number(score.toFixed(3)),
     confidence,
     previously_ineffective_here: previouslyIneffectiveHere,
+    failure_conditions: failureConditions,
+    dimensions: [...new Set(failureConditions.map((item) => item.dimension))],
   };
 }
 
@@ -402,6 +438,18 @@ export function recommendExperiences(cards, ctx = {}) {
       if (outcome.inconclusive > 0) why.push(`另有 ${outcome.inconclusive} 次无法判定`);
       if (outcome.previously_ineffective_here) why.push('本项目曾判定无效，已降到最后');
 
+      // 目标项目声明的情境标签命中已知失效维度时提示并降权；不做自动推断。
+      const traits = textArray(ctx.traits);
+      const matchedConditions = outcome.failure_conditions.filter((item) => traits.includes(item.dimension));
+      const conditionMatch = matchedConditions.length > 0;
+      if (conditionMatch) {
+        why.push(
+          `已知失效条件命中：${matchedConditions
+            .map((item) => `${item.dimension}（${item.count} 次）`)
+            .join('、')}，已降到最后`,
+        );
+      }
+
       const validity = isObject(card.validity) ? card.validity : {};
       matched.push({
         id: card.id,
@@ -423,6 +471,7 @@ export function recommendExperiences(cards, ctx = {}) {
           bound_versions: isObject(validity.bound_versions) ? validity.bound_versions : null,
         },
         outcome,
+        condition_match: conditionMatch,
         gate_effect: 'none',
       });
       return matched;
@@ -431,6 +480,10 @@ export function recommendExperiences(cards, ctx = {}) {
       // 本项目已判定无效的经验始终排在最后。
       if (a.outcome.previously_ineffective_here !== b.outcome.previously_ineffective_here) {
         return a.outcome.previously_ineffective_here ? 1 : -1;
+      }
+      // 命中已知失效条件的经验随后，避免在明确不适用的情境里优先推送。
+      if (a.condition_match !== b.condition_match) {
+        return a.condition_match ? 1 : -1;
       }
       // 再按平滑后的有效比例排序，样本多的优先，最后用 id 保证顺序稳定。
       if (b.outcome.score !== a.outcome.score) return b.outcome.score - a.outcome.score;

@@ -28,7 +28,7 @@ import { loadOutcomes, recordOutcome, validateOutcomes } from './experience-outc
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
-  const options = { tags: [] };
+  const options = { tags: [], traits: [], failures: [] };
   for (let index = 0; index < rest.length; index += 1) {
     const token = rest[index];
     if (!token.startsWith('--')) continue;
@@ -44,6 +44,8 @@ function parseArgs(argv) {
     }
     index += 1;
     if (key === 'tag') options.tags.push(...value.split(',').map((item) => item.trim()).filter(Boolean));
+    else if (key === 'trait') options.traits.push(...value.split(',').map((item) => item.trim()).filter(Boolean));
+    else if (key === 'failure') options.failures.push(value);
     else options[key] = value;
   }
   return { command, options };
@@ -109,6 +111,7 @@ async function main() {
       methodPackVersion,
       now: nowIso,
       outcomes: outcomeSet.outcomes,
+      traits: options.traits,
     };
     const matched = recommendExperiences(experienceSet.cards, context);
     const snapshot = {
@@ -153,6 +156,14 @@ async function main() {
             ? `   回填：${outcome.effective} 有效 / ${outcome.ineffective} 无效 · 排序分 ${outcome.score} · 证据强度 ${outcome.confidence}`
             : `   回填：暂无结论 · 排序分 ${outcome.score ?? '0.500'}（中性）`,
         );
+        if ((outcome.failure_conditions ?? []).length > 0) {
+          console.log(
+            `   已知失效条件：${outcome.failure_conditions
+              .map((item) => `${item.dimension}（${item.count} 次）${item.detail ? `：${item.detail}` : ''}`)
+              .join('；')}`,
+          );
+        }
+        if (card.condition_match) console.log('   注意：当前项目情境命中已知失效条件，已降到最后');
       });
     }
     console.log(`\n快照已写入 data/experiences/recommendations/${slug}.yaml（gate_effect: none）`);
@@ -214,6 +225,10 @@ async function main() {
         evidence: typeof options.evidence === 'string'
           ? options.evidence.split(',').map((item) => item.trim()).filter(Boolean)
           : [],
+        failure_conditions: options.failures.map((item) => {
+          const [dimension, ...rest] = String(item).split('|');
+          return { dimension: (dimension ?? '').trim(), detail: rest.join('|').trim() };
+        }),
         by: options.by,
       },
       { cards: experienceSet.cards, decisions: experienceSet.decisions },

@@ -35,6 +35,8 @@ function outcome(cardId, verdict, engagement = 'eng.other') {
     engagement,
     verdict,
     reason: '测试理由',
+    failure_conditions:
+      verdict === 'ineffective' ? [{ dimension: 'model_change', detail: '模型换代后失效' }] : [],
     recorded_at: '2026-12-10T00:00:00Z',
     by: 'owner',
   };

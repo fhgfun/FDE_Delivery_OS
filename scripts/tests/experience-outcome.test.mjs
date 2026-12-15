@@ -84,6 +84,67 @@ test('verdict 与理由受校验', async (t) => {
   );
 });
 
+test('判定无效必须写明失效条件，维度受控', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'fde-outcome-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = join(root, 'outcomes.yaml');
+
+  await assert.rejects(
+    recordOutcome(path, outcome({ verdict: 'ineffective' }), { cards: [card()], decisions: DECISIONS }),
+    /失效条件/,
+  );
+  await assert.rejects(
+    recordOutcome(
+      path,
+      outcome({ verdict: 'ineffective', failure_conditions: [{ dimension: 'vibes', detail: '感觉不行' }] }),
+      { cards: [card()], decisions: DECISIONS },
+    ),
+    /未知失效维度/,
+  );
+  await assert.rejects(
+    recordOutcome(
+      path,
+      outcome({ verdict: 'ineffective', failure_conditions: [{ dimension: 'model_change', detail: '  ' }] }),
+      { cards: [card()], decisions: DECISIONS },
+    ),
+    /失效条件/,
+  );
+
+  await recordOutcome(
+    path,
+    outcome({ verdict: 'ineffective', failure_conditions: [{ dimension: 'corpus_scale', detail: '语料规模翻十倍' }] }),
+    { cards: [card()], decisions: DECISIONS },
+  );
+  const doc = YAML.parse(await readFile(path, 'utf8'));
+  assert.deepEqual(doc.outcomes[0].failure_conditions, [{ dimension: 'corpus_scale', detail: '语料规模翻十倍' }]);
+});
+
+test('无效记录缺失效条件或维度非法时校验报错', () => {
+  const missing = validateOutcomes(
+    { schema_version: 'fde.experience-outcomes/v1', outcomes: [outcome({ verdict: 'ineffective' })] },
+    { cards: [card()], decisions: DECISIONS, engagements: ENGAGEMENTS },
+  );
+  assert.ok(errorRules(missing).includes('EXP-27'));
+
+  const badDimension = validateOutcomes(
+    {
+      schema_version: 'fde.experience-outcomes/v1',
+      outcomes: [outcome({ verdict: 'ineffective', failure_conditions: [{ dimension: 'nope', detail: '原因' }] })],
+    },
+    { cards: [card()], decisions: DECISIONS, engagements: ENGAGEMENTS },
+  );
+  assert.ok(errorRules(badDimension).includes('EXP-28'));
+
+  const noDetail = validateOutcomes(
+    {
+      schema_version: 'fde.experience-outcomes/v1',
+      outcomes: [outcome({ verdict: 'ineffective', failure_conditions: [{ dimension: 'other', detail: '' }] })],
+    },
+    { cards: [card()], decisions: DECISIONS, engagements: ENGAGEMENTS },
+  );
+  assert.ok(errorRules(noDetail).includes('EXP-29'));
+});
+
 test('回填只追加，历史保留不同结论', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'fde-outcome-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -92,7 +153,13 @@ test('回填只追加，历史保留不同结论', async (t) => {
   await recordOutcome(path, outcome(), { cards: [card()], decisions: DECISIONS });
   await recordOutcome(
     path,
-    outcome({ verdict: 'ineffective', reason: '三个月后同类问题再次出现', evidence: ['ev.run-2'], recorded_at: '2026-12-20T00:00:00Z' }),
+    outcome({
+      verdict: 'ineffective',
+      reason: '三个月后同类问题再次出现',
+      evidence: ['ev.run-2'],
+      failure_conditions: [{ dimension: 'model_change', detail: '嵌入模型换代后失效' }],
+      recorded_at: '2026-12-20T00:00:00Z',
+    }),
     { cards: [card()], decisions: DECISIONS },
   );
 
