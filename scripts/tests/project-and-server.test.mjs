@@ -172,6 +172,16 @@ test('server.js 未设置 HOST 时仅监听 127.0.0.1，并提供首页与核心
   }
 });
 
+test('本地启动自动准备数据，首页支持 Pages 子路径', async () => {
+  const manifest = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(manifest.scripts.prestart, 'npm run build:data', 'npm start 必须先准备网站数据');
+
+  const html = await readFile(join(ROOT, 'public', 'index.html'), 'utf8');
+  assert.match(html, /href="\.\/css\/main\.css"/, '样式必须使用相对路径');
+  assert.match(html, /src="\.\/js\/app\.js"/, '入口脚本必须使用相对路径');
+  assert.doesNotMatch(html, /(?:href|src)="\/(?:css|js)\//, '静态资源不能依赖站点根目录');
+});
+
 test('公开版没有实际 mcp.json，且 MCP 示例可解析并指向存在的入口脚本', async () => {
   assert.equal(existsSync(join(ROOT, '.trae', 'mcp.json')), false);
   const example = JSON.parse(await readFile(join(ROOT, '.trae', 'mcp.example.json'), 'utf8'));

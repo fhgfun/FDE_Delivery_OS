@@ -6,21 +6,28 @@
 
 ## 快速开始
 
+### 在线查看（零安装）
+
+[在线工作台](https://fhgfun.github.io/FDE_Delivery_OS/) 展示公开方法包、虚构项目和三篇公开摘要。它是只读静态版本，不提供上传、新建项目和语义检索 API；知识页使用关键词检索。首次启用方式见[自动构建与部署](#自动构建与部署)。
+
+### 本地使用（两条命令）
+
 要求 **Node.js 20 或 22 LTS**（支持范围 `>=20 <23`）。**Node.js 23 及更高版本（包括 Node.js 25）尚未支持**；仓库已启用 `engine-strict`，也可运行 `node scripts/check-runtime.mjs` 做前置检查。GitHub Actions 已在 Windows 与 macOS 的 Node.js 20/22 矩阵中实际运行并通过（见仓库 Actions 记录）；作者本机为 Windows + Node.js 22，未单独进行 macOS 手工验收，其他平台的测试结果不代表已完成人工验收。
 
 在仓库根目录运行：
 
 ```bash
-npm ci
-npm run build:data
+npm install
 npm start
 ```
 
-打开 `http://127.0.0.1:4173`。`build:data` 会先校验方法包和全部项目实例，再构建网站 JSON、知识库和向量索引；存在校验 error 时会停止，不写出方法与项目构建结果。
+`npm start` 会自动校验并构建网站数据，然后启动服务。打开 `http://127.0.0.1:4173`；存在校验 error 时会停止，不会使用不完整的构建结果。
+
+Windows 也可以双击 `start-windows.bat`。首次运行会检查 Node.js、安装依赖并构建数据，之后启动本地服务并打开浏览器；原始笔记和生成数据只保留在本机。
 
 首次生成向量或启动服务预热模型时，可能从 `hf-mirror.com` 下载约 120 MB 的本地嵌入模型；可用 `HF_ENDPOINT` 更改模型镜像。模型缓存位于 `.cache/transformers/`。依赖安装也会访问包注册表，详见 [隐私说明](docs/privacy.md)。
 
-开发时可使用 `npm run dev` 监听服务文件变化。`PORT` 可覆盖端口，`HOST` 可覆盖监听地址；默认仅监听 `127.0.0.1`。不要把服务暴露到不受信任的网络：当前服务没有登录、密码或访问控制。
+开发时可使用 `npm run dev` 监听服务文件变化。贡献者与 CI 使用 `npm ci` 安装锁定依赖；修改 `data/` 或知识输入后可单独运行 `npm run build:data`。`PORT` 可覆盖端口，`HOST` 可覆盖监听地址；默认仅监听 `127.0.0.1`。不要把服务暴露到不受信任的网络：当前服务没有登录、密码或访问控制。
 
 ## 公开样例与十分钟导览
 
@@ -163,6 +170,16 @@ MCP 继承本地知识库的内容边界；配置、日志和检索内容不得�
 | `#/knowledge` | 知识与检索 |
 
 前端使用原生 HTML、CSS 和 JavaScript ES Modules，服务入口使用 Node.js 内置 HTTP 模块。`public/` 可作为静态目录托管，但静态托管没有上传、新建项目和语义检索 API；知识页会回退到关键词过滤。静态部署前必须重新审查全部生成 JSON 和附件，不能发布私人工作环境的 `public/data/`。
+
+## 自动构建与部署
+
+`.github/workflows/ci.yml` 会先完成 Windows、macOS 与 Node.js 20/22 的完整测试矩阵，再从 `main` 分支自动发布 GitHub Pages，无需个人访问令牌：
+
+- 站点根目录：公开工作台、方法包、虚构项目与公开摘要。
+- `/showcase/`：仅 `public` 受众的虚构成果展示；`client` 受众文件不会进入 Pages 构建包。
+- 静态部署跳过本地向量索引，不发布模型缓存、原始材料或本地 API。
+
+首次启用只需在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。之后推送到 `main`，或在 Actions 手工运行 CI，即可自动构建和部署；测试失败时不会发布。部署地址由 Actions 的 `pages` 任务输出。
 
 ## 限制
 

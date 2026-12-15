@@ -216,6 +216,22 @@ test('不提供实际 MCP 配置，只保留一个无绝对路径的示例', () 
   assert.doesNotMatch(content, /private_canary/i, 'MCP 示例不得包含私有占位数据');
 });
 
+test('主分支 Pages 部署依赖完整 CI，且只发布公开静态产物', () => {
+  const workflow = YAML.parse(readRequiredFile('.github/workflows/ci.yml'));
+  const pages = workflow.jobs?.pages;
+  assert.ok(pages, 'CI 必须包含 pages 部署任务');
+  assert.equal(pages.needs, 'test', '部署必须等待完整测试矩阵');
+  assert.match(String(pages.if), /refs\/heads\/main/, '只有 main 可以自动部署');
+  assert.equal(pages.permissions?.pages, 'write');
+  assert.equal(pages.permissions?.['id-token'], 'write');
+
+  const serialized = JSON.stringify(pages);
+  assert.match(serialized, /actions\/deploy-pages@v4/, '必须使用 GitHub Pages 部署动作');
+  assert.match(serialized, /SKIP_EMBED/, '静态部署不应构建无用向量索引');
+  assert.match(serialized, /dist\/showcase\/public/, '可以发布公众受众展示');
+  assert.doesNotMatch(serialized, /dist\/showcase\/client/, '不得发布客户受众展示');
+});
+
 test('.gitignore 保护原始材料、公开构建数据、用户项目与生成知识', () => {
   const lines = readRequiredFile('.gitignore')
     .split(/\r?\n/)

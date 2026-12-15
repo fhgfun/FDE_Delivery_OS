@@ -35,7 +35,7 @@ npm run intake:new -- my-project "示例项目" "示例组织" "demo-owner" "示
 
 ## 约十分钟导览
 
-首次 `npm ci`、模型下载、构建和服务启动所需时间受网络与机器影响，不计入导览。先完成以下准备：
+首次 `npm install`、模型下载、构建和服务启动所需时间受网络与机器影响，不计入导览。先完成以下准备：
 
 ```bash
 npm run build:data
