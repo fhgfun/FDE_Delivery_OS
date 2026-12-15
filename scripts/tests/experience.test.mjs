@@ -60,6 +60,7 @@ function card(overrides = {}) {
       evidence: ['ev.demo-run-1', 'ev.demo-run-2'],
     },
     review: { verdict: 'approve', reviewed_by: 'demo.reviewer', reviewed_at: '2026-12-14', note: '合成示例' },
+    validity: { review_by: '2027-06-30', expires_at: '2028-06-30', bound_versions: { method_pack: '0.3.0' } },
     ...overrides,
   };
 }
@@ -137,13 +138,13 @@ test('来源项目或证据不存在时报错', () => {
 });
 
 test('公开版要求示例卡声明 demo 且来源项目必须虚构', () => {
-  assert.ok(errorRules(validate(set([card({ demo: undefined })]))).includes('EXP-12'));
+  assert.ok(errorRules(validate(set([card({ demo: undefined })]))).includes('EXP-25'));
 
   const realSource = card({
     source: { engagement: 'eng.real-target', method_pack_version: '0.3.0', evidence: [] },
   });
   const rules = errorRules(validate(set([realSource])));
-  assert.ok(rules.includes('EXP-13'), '引用非虚构项目必须报错');
+  assert.ok(rules.includes('EXP-26'), '引用非虚构项目必须报错');
 });
 
 test('经验卡不得携带绝对路径、私有标记或超长正文', () => {

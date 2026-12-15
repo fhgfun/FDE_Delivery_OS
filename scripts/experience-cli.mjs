@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// 经验闭环命令行（公开版，仅使用虚构示例）
+// 经验闭环命令行（本地私有版）
 //   node scripts/experience-cli.mjs lint
-//   node scripts/experience-cli.mjs recommend --engagement demo-xinglan-retail [--stage <id>] [--tag <tag>] [--json]
+//   node scripts/experience-cli.mjs recommend --engagement <slug> [--stage <id>] [--tag <tag>] [--industry <name>] [--json]
 //   node scripts/experience-cli.mjs review --card <id> --verdict approve|reject [--by <name>] [--note <text>]
 //   node scripts/experience-cli.mjs decide --card <id> --engagement <slug> --decision adopt|reject --reason <text>
+//   node scripts/experience-cli.mjs outcome --card <id> --engagement <slug> --verdict effective|ineffective|inconclusive --reason <text> [--evidence ev.a,ev.b]
 //
-// 所有子命令都支持 --workspace <dir>，便于在测试工作区验证而不触碰仓库数据。
+// 所有子命令都支持 --workspace <dir>，便于在 fixture 工作区验证而不触碰真实项目。
 
 import { existsSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import YAML from 'yaml';
@@ -16,12 +17,14 @@ import YAML from 'yaml';
 import {
   loadEngagementContext,
   loadExperienceSet,
+  loadMethodPackVersion,
   loadStageIds,
   recommendExperiences,
   recordDecision,
   reviewCard,
   validateCards,
 } from './experience.mjs';
+import { loadOutcomes, recordOutcome, validateOutcomes } from './experience-outcome.mjs';
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
@@ -46,34 +49,49 @@ function parseArgs(argv) {
   return { command, options };
 }
 
+const root = resolve(process.cwd());
+
 async function main() {
   const { command, options } = parseArgs(process.argv.slice(2));
-  const workspace = options.workspace ? resolve(String(options.workspace)) : resolve(process.cwd());
+  const workspace = options.workspace ? resolve(String(options.workspace)) : root;
 
   if (!command || command === 'help') {
-    console.log('用法：lint | recommend | review | decide，均可加 --workspace <dir>');
+    console.log('用法：lint | recommend | review | decide | outcome，均可加 --workspace <dir>');
     return 0;
   }
 
   const experienceSet = await loadExperienceSet(workspace);
   const engagements = await loadEngagementContext(workspace);
   const stageIds = await loadStageIds(workspace);
+  const methodPackVersion = await loadMethodPackVersion(workspace);
+  const nowIso = options.now ? String(options.now) : new Date().toISOString();
+  const outcomeSet = await loadOutcomes(workspace);
 
   if (command === 'lint') {
-    const result = validateCards(experienceSet, { stageIds, engagements });
-    const errors = result.findings.filter((item) => item.severity === 'error');
-    const warnings = result.findings.filter((item) => item.severity !== 'error');
+    const cardResult = validateCards(experienceSet, {
+      stageIds,
+      engagements,
+      now: nowIso,
+      methodPackVersion,
+    });
+    const outcomeResult = validateOutcomes(outcomeSet, {
+      cards: experienceSet.cards,
+      decisions: experienceSet.decisions,
+      engagements,
+    });
+    const findings = [...cardResult.findings, ...outcomeResult.findings];
+    const ok = cardResult.ok && outcomeResult.ok;
+    const errors = findings.filter((item) => item.severity === 'error');
+    const warnings = findings.filter((item) => item.severity !== 'error');
     if (options.json) {
-      console.log(JSON.stringify({ ok: result.ok, findings: result.findings }, null, 2));
+      console.log(JSON.stringify({ ok, findings }, null, 2));
     } else {
-      console.log(`经验卡校验：${experienceSet.cards.length} 张`);
-      for (const item of result.findings) {
-        console.log(`${item.severity === 'error' ? 'ERROR' : 'WARN'} ${item.rule_id} ${item.path}: ${item.message}`);
-      }
-      if (result.findings.length === 0) console.log('ok');
+      console.log(`经验卡校验：${experienceSet.cards.length} 张，效果回填：${outcomeSet.outcomes.length} 条`);
+      for (const item of findings) console.log(`${item.severity === 'error' ? 'ERROR' : 'WARN'} ${item.rule_id} ${item.path}: ${item.message}`);
+      if (findings.length === 0) console.log('ok');
       else console.log(`${errors.length} error(s), ${warnings.length} warning(s)`);
     }
-    return result.ok ? 0 : 1;
+    return ok ? 0 : 1;
   }
 
   if (command === 'recommend') {
@@ -88,6 +106,9 @@ async function main() {
       stageId: options.stage ? String(options.stage) : engagement.current_stage,
       tags: options.tags,
       industries: options.industry ? [String(options.industry)] : [engagement.industry].filter(Boolean),
+      methodPackVersion,
+      now: nowIso,
+      outcomes: outcomeSet.outcomes,
     };
     const matched = recommendExperiences(experienceSet.cards, context);
     const snapshot = {
@@ -97,12 +118,13 @@ async function main() {
       context,
       gate_effect: 'none',
       matched,
-      note: '推荐只影响阅读顺序，不修改关卡状态，也不写入项目实例。',
+      note: '推荐只影响阅读顺序，不修改关卡状态，也不写入项目实例；已过期或绑定版本不一致的经验不会出现在结果里。',
     };
 
     const outDir = join(workspace, 'data', 'experiences', 'recommendations');
     await mkdir(outDir, { recursive: true });
-    await writeFile(join(outDir, `${slug}.yaml`), YAML.stringify(snapshot, { lineWidth: 0 }), 'utf8');
+    const outPath = join(outDir, `${slug}.yaml`);
+    await writeFile(outPath, YAML.stringify(snapshot, { lineWidth: 0 }), 'utf8');
 
     if (options.json) {
       console.log(JSON.stringify(snapshot, null, 2));
@@ -110,11 +132,10 @@ async function main() {
     }
 
     console.log(`项目：${engagement.id} · 阶段 ${context.stageId ?? '未指定'}`);
-    console.log(
-      `候选经验：${experienceSet.cards.length} 张（其中已审核 ${experienceSet.cards.filter((card) => card.status === 'approved').length} 张）`,
-    );
+    console.log('排序依据：本项目历史回填 → 平滑有效比例 → 样本量（小样本只作参考）');
+    console.log(`候选经验：${experienceSet.cards.length} 张（其中已审核 ${experienceSet.cards.filter((card) => card.status === 'approved').length} 张）`);
     if (matched.length === 0) {
-      console.log('本次没有可推荐经验：未审核、不匹配或来源项目自身。');
+      console.log('本次没有可推荐经验：未审核、不匹配、已过期、绑定版本漂移或来源项目自身。');
     } else {
       matched.forEach((card, index) => {
         console.log(`\n${index + 1}. ${card.id} · ${card.title}`);
@@ -122,6 +143,16 @@ async function main() {
         console.log(`   做法：${card.practice}`);
         console.log(`   边界：${card.limits.join('；')}`);
         console.log(`   出处：${card.source.engagement} · ${card.source.evidence.join(', ')}`);
+        console.log(
+          `   有效期：复核 ${card.validity?.review_by ?? '未声明'} · 失效 ${card.validity?.expires_at ?? '未声明'}` +
+            (card.validity?.review_due ? ' · 已到复核期限' : ''),
+        );
+        const outcome = card.outcome ?? {};
+        console.log(
+          outcome.decided > 0
+            ? `   回填：${outcome.effective} 有效 / ${outcome.ineffective} 无效 · 排序分 ${outcome.score} · 证据强度 ${outcome.confidence}`
+            : `   回填：暂无结论 · 排序分 ${outcome.score ?? '0.500'}（中性）`,
+        );
       });
     }
     console.log(`\n快照已写入 data/experiences/recommendations/${slug}.yaml（gate_effect: none）`);
@@ -137,7 +168,7 @@ async function main() {
     const result = await reviewCard(cardsPath, {
       card_id: options.card,
       verdict: options.verdict,
-      reviewed_by: options.by || 'local-owner',
+      reviewed_by: options.by || process.env.FDE_OWNER || 'local-owner',
       reviewed_at: options.at || new Date().toISOString().slice(0, 10),
       note: options.note,
     });
@@ -146,11 +177,17 @@ async function main() {
   }
 
   if (command === 'decide') {
+    const target = engagements.find((item) => item.slug === options.engagement || item.id === options.engagement);
+    if (!target) {
+      console.error(`找不到项目实例：${options.engagement ?? '(未指定 --engagement)'}`);
+      return 2;
+    }
+    const decisionsPath = join(workspace, 'data', 'experiences', 'decisions.yaml');
     const entry = await recordDecision(
-      join(workspace, 'data', 'experiences', 'decisions.yaml'),
+      decisionsPath,
       {
         card_id: options.card,
-        engagement: options.engagement,
+        engagement: target.id,
         decision: options.decision,
         reason: options.reason,
         by: options.by,
@@ -158,6 +195,30 @@ async function main() {
       { cards: experienceSet.cards },
     );
     console.log(`${entry.card_id} · ${entry.decision} · ${entry.engagement} · ${entry.at}`);
+    return 0;
+  }
+
+  if (command === 'outcome') {
+    const target = engagements.find((item) => item.slug === options.engagement || item.id === options.engagement);
+    if (!target) {
+      console.error(`找不到项目实例：${options.engagement ?? '(未指定 --engagement)'}`);
+      return 2;
+    }
+    const entry = await recordOutcome(
+      join(workspace, 'data', 'experiences', 'outcomes.yaml'),
+      {
+        card_id: options.card,
+        engagement: target.id,
+        verdict: options.verdict,
+        reason: options.reason,
+        evidence: typeof options.evidence === 'string'
+          ? options.evidence.split(',').map((item) => item.trim()).filter(Boolean)
+          : [],
+        by: options.by,
+      },
+      { cards: experienceSet.cards, decisions: experienceSet.decisions },
+    );
+    console.log(`${entry.card_id} · ${entry.engagement} · ${entry.verdict} · ${entry.recorded_at}`);
     return 0;
   }
 

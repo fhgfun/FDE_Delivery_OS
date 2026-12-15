@@ -4,6 +4,8 @@
 #
 # 状态流转：draft → approved / rejected；过期后置为 deprecated。
 # 只有 status=approved 且 review.verdict=approve 的卡片才会被推荐。
+# approved 卡必须声明 validity.review_by 与 validity.expires_at；过期或绑定方法包版本不一致即停止推荐。
+# 公开版只允许引用 is_demo=true 的虚构项目，且每张卡必须声明 demo: true。
 
 schema_version: fde.experiences/v1
 
@@ -23,6 +25,11 @@ cards:
       - 合成示例，不代表真实项目结果
       - 小样本题库只能发现明显回退，不作为对外质量结论
       - 指标达标仍需证据、签认和关卡校验，不能自动放行
+    validity:
+      review_by: '2027-06-30'
+      expires_at: '2028-06-30'
+      bound_versions:
+        method_pack: '0.3.0'
     source:
       engagement: eng.demo-xinglan
       method_pack_version: '0.3.0'
@@ -48,6 +55,11 @@ cards:
       - 合成示例，不代表真实项目结果
       - 影子运行通过不等于现场验收通过
       - 需要人工确认接管原因，不能让 Agent 自评
+    validity:
+      review_by: '2027-06-30'
+      expires_at: '2028-06-30'
+      bound_versions:
+        method_pack: '0.3.0'
     source:
       engagement: eng.demo-xinglan
       method_pack_version: '0.3.0'

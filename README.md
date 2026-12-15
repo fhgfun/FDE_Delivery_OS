@@ -96,13 +96,17 @@ npm run lint:experience                 # 校验证据引用、正文长度与�
 npm run experience:recommend -- --engagement <项目 slug> --stage stage.scenario-dev --tag eval-discipline
 npm run experience:review -- --card <卡片 id> --verdict approve --by <审核人>
 npm run experience:decide -- --card <卡片 id> --engagement <项目 slug> --decision adopt --reason "<理由>"
+npm run experience:outcome -- --card <卡片 id> --engagement <项目 slug> --verdict effective --reason "<判断理由>" --evidence <证据 id>
 ```
 
 规则：
 
 - 只有 `status: approved` 且 `review.verdict: approve` 的卡片会被推荐；`draft`、`rejected`、`deprecated` 一律排除。
-- **公开版只允许经验卡引用 `is_demo: true` 的虚构项目**（`EXP-13`），防止真实客户项目被带进公开仓库。
-- 卡片必须显式声明 `demo: true`（`EXP-12`），正文有长度上限，且禁止绝对路径与私有标记。
+- **公开版只允许经验卡引用 `is_demo: true` 的虚构项目**（`EXP-26`），防止真实客户项目被带进公开仓库。
+- 卡片必须显式声明 `demo: true`（`EXP-25`），正文有长度上限，且禁止绝对路径与私有标记。
+- `approved` 卡必须声明 `validity.review_by` 与 `validity.expires_at`，可用 `bound_versions` 绑定方法包版本；`expires_at` 已过即报错并停止推荐（`EXP-21`），`review_by` 已过只提示（`EXP-22`），绑定版本不一致时提示并停止推荐（`EXP-23`）。用 `--now 2028-01-01` 可提前验证到期行为。
+- 回填结果影响推荐排序（`data/experiences/outcomes.yaml`）：本项目曾判定无效的经验排最后；其余按平滑有效比例 `(有效+1)/(有效+无效+2)` 排序，样本量作为次级依据，无结论保持中性 0.50。结论少于 2 次标记 `low` 证据强度，`inconclusive` 不计入分母；累计 2 次以上无效且从未有效时提示复核（`EXP-24`）。
+- 只有已审核且在该项目采纳过的经验才能回填效果，`verdict` 限 `effective`/`ineffective`/`inconclusive`，理由必填，历史只追加。
 - 推荐只输出卡片与证据 id，写入 `data/experiences/recommendations/<slug>.yaml` 并标记 `gate_effect: none`；该目录是生成产物，不入库。
 - 经验不能修改方法包，也不能让关卡通过；采纳与驳回追加到 `data/experiences/decisions.yaml`，历史不可覆盖。
 
