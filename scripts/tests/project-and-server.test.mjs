@@ -154,7 +154,7 @@ test('server.js 未设置 HOST 时仅监听 127.0.0.1，并提供首页与核心
     assert.match(homeHtml, /FDE Delivery OS/);
     assert.match(homeHtml, /id="app"/);
 
-    for (const path of ['/js/app.js', '/js/engagement.js']) {
+    for (const path of ['/js/app.js', '/js/engagement.js', '/js/views/experience.js']) {
       const response = await fetch(`http://127.0.0.1:${port}${path}`, {
         signal: AbortSignal.timeout(10_000),
       });
@@ -164,6 +164,12 @@ test('server.js 未设置 HOST 时仅监听 127.0.0.1，并提供首页与核心
       assert.ok(source.trim().length > 0, `${path} 不能为空`);
       assert.doesNotMatch(source, /<!doctype html>/i, `${path} 不得回退为首页 HTML`);
     }
+
+    const appSource = await (await fetch(`http://127.0.0.1:${port}/js/app.js`, {
+      signal: AbortSignal.timeout(10_000),
+    })).text();
+    assert.match(appSource, /register\('\/experience'/, '经验库页面必须注册路由');
+    assert.match(appSource, /path: '\/experience'/, '经验库必须出现在导航');
   } catch (error) {
     error.message += `\n服务 stdout：${output.stdout}\n服务 stderr：${output.stderr}`;
     throw error;
