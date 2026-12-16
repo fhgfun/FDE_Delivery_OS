@@ -149,6 +149,24 @@ function intakeId(fileName) {
   return `u-${digest.slice(0, 10)}`;
 }
 
+// 链接导入会在 intake/ 旁写 <文件名>.source.json，只读取合法字段，坏文件按无来源处理。
+async function readIntakeProvenance(intakeDir, fileName) {
+  const metaPath = join(intakeDir, `${fileName}.source.json`);
+  if (!existsSync(metaPath)) return null;
+  try {
+    const meta = JSON.parse(await readFile(metaPath, 'utf8'));
+    const provenance = {};
+    if (typeof meta?.url === 'string' && /^https?:\/\//i.test(meta.url)) provenance.source_url = meta.url;
+    if (typeof meta?.title === 'string' && meta.title.trim()) provenance.source_title = meta.title.trim().slice(0, 200);
+    if (typeof meta?.fetched_at === 'string' && !Number.isNaN(Date.parse(meta.fetched_at))) {
+      provenance.source_fetched_at = meta.fetched_at;
+    }
+    return Object.keys(provenance).length > 0 ? provenance : null;
+  } catch {
+    return null;
+  }
+}
+
 function claimId(claimed, id, source) {
   const previousSource = claimed.get(id);
   if (previousSource) {
@@ -214,13 +232,15 @@ async function buildKnowledge({ cwd } = {}) {
     if (!text) continue;
 
     const category = normalizedFileName.replace(/\.(html?|md|txt)$/i, '').trim();
+    const provenance = await readIntakeProvenance(intakeDir, fileName);
     entries.push({
       text,
       note: {
         id,
-        title: category,
+        title: provenance?.source_title ?? category,
         category,
         source,
+        ...(provenance ?? {}),
         chars: text.length,
         images: isHtml ? (raw.match(/<img\b/gi) ?? []).length : 0,
         topics: extractTopics(text),

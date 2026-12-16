@@ -3845,6 +3845,18 @@ a {
   white-space: pre-wrap;
 }
 
+.knowledge-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.knowledge-source-link:hover {
+  text-decoration: underline;
+}
+
 /* ---------------- 新建项目 ---------------- */
 .np-entry {
   display: flex;

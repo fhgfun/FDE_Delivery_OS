@@ -55,6 +55,8 @@ npm run intake:new -- my-project "示例项目" "示例组织" "demo-owner" "示
 
 知识构建读取 `data/knowledge/samples/*.md`，以及直接放在 `intake/` 根目录的 `.html`、`.htm`、`.md` 和 `.txt` 文件。页面知识上传会先把文件写入本地 `intake/`，再在本地重建知识库与向量索引。HTML 会抽取正文文本，Markdown 和 TXT 会保留清洗后的文本。
 
+页面还支持**从链接导入**：由本地工作台服务端抓取 `http/https` 页面，只接受 HTML、Markdown 与纯文本（单次最大 5MB、15 秒超时），拒绝本机与内网地址，并对重定向后的每一跳重新校验。抓取结果写入 `intake/`，原始链接记录在同名 `.source.json` 旁车文件中，进入索引后在详情里显示「打开原文」。静态 GitHub Pages 没有服务端接口，该入口只在本地 `npm start` 下可用。
+
 ```bash
 npm run knowledge       # 重建笔记与知识索引
 npm run embed           # 本地切块、嵌入并生成向量索引

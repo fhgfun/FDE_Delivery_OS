@@ -89,6 +89,11 @@ function hero(data) {
         <button class="btn btn--primary btn--sm" data-knowledge-upload>${icon('plus', 14)} 上传并入库</button>
         <span class="source-muted">本地工作台会写入 intake/ 并自动重建</span>
       </div>
+      <div class="source-import__row" style="margin-top:8px">
+        <input id="knowledge-url" class="input" type="url" inputmode="url" placeholder="粘贴网页链接，例如 https://example.com/article" style="flex:1;min-width:260px" />
+        <button class="btn btn--ghost btn--sm" data-knowledge-url>${icon('link', 14)} 从链接导入</button>
+        <span class="source-muted">仅本地工作台可用；支持网页 / Markdown / 纯文本，最大 5MB</span>
+      </div>
     </div>
   </div>`;
 }
@@ -168,7 +173,11 @@ function detailCard(note) {
     <div class="card__head">
       <div>
         <div class="card__title">${icon('file', 16)} ${esc(note.title)}</div>
-        <div class="card__sub">${esc(note.source)} · ${note.chars} 字 · ${note.images} 张图</div>
+        <div class="card__sub">${esc(note.source)} · ${note.chars} 字 · ${note.images} 张图${
+          note.source_url
+            ? ` · <a class="knowledge-source-link" href="${esc(note.source_url)}" target="_blank" rel="noopener noreferrer">${icon('external', 12)} 打开原文</a>`
+            : ''
+        }</div>
       </div>
       <button class="text-btn" data-knowledge-back>${icon('x', 14)} 关闭</button>
     </div>
@@ -312,6 +321,44 @@ export default {
           toast(error.message, 'error');
           uploadButton.disabled = false;
           uploadButton.textContent = '上传并入库';
+        }
+      });
+    }
+
+    const urlInput = root.querySelector('#knowledge-url');
+    const urlButton = root.querySelector('[data-knowledge-url]');
+    if (urlInput && urlButton) {
+      const resetUrlButton = () => {
+        urlButton.disabled = false;
+        urlButton.innerHTML = `${icon('link', 14)} 从链接导入`;
+      };
+      urlButton.addEventListener('click', async () => {
+        const value = urlInput.value.trim();
+        if (!value) {
+          toast('请先填写要导入的链接', 'warning');
+          return;
+        }
+        urlButton.disabled = true;
+        urlButton.textContent = '抓取中…';
+        try {
+          const response = await fetch('/api/ingest-url', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ url: value }),
+          });
+          const contentType = response.headers.get('content-type') ?? '';
+          if (!contentType.includes('application/json')) {
+            throw new Error('当前不是本地工作台，无法从链接导入');
+          }
+          const payload = await response.json();
+          if (!response.ok || !payload.ok) {
+            throw new Error(payload.error || `导入失败：${response.status}`);
+          }
+          toast(`已导入「${payload.title || '网页'}」，知识库已重建`, 'success');
+          setTimeout(() => window.location.reload(), 800);
+        } catch (error) {
+          toast(error.message, 'error');
+          resetUrlButton();
         }
       });
     }

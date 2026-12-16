@@ -232,6 +232,40 @@ test('规范化后发生碰撞的 intake ID 必须使构建失败', async (t) =>
   );
 });
 
+test('intake 来源链接 sidecar 会写入索引与详情，坏文件按无来源处理', async (t) => {
+  const buildKnowledge = await loadBuildKnowledge();
+  const cwd = await makeKnowledgeRoot(t);
+  const fileName = 'linked-note.md';
+  await writeFile(join(cwd, 'intake', fileName), '# 链接笔记\n\n通过链接导入的合成正文。\n', 'utf8');
+  await writeFile(
+    join(cwd, 'intake', `${fileName}.source.json`),
+    JSON.stringify({
+      url: 'https://example.com/article',
+      title: '网页标题',
+      fetched_at: '2026-12-16T00:00:00.000Z',
+    }),
+    'utf8',
+  );
+  await writeFile(join(cwd, 'intake', 'broken.source.json'), '{ not json', 'utf8');
+  await writeFile(join(cwd, 'intake', 'broken.md'), '没有 sidecar 的合成笔记。\n', 'utf8');
+
+  const index = await invokeBuild(buildKnowledge, cwd);
+  const note = index.notes.find((item) => item.id === intakeId(fileName));
+  assert.ok(note, '链接导入的 intake 笔记必须进入索引');
+  assert.equal(note.title, '网页标题');
+  assert.equal(note.source_url, 'https://example.com/article');
+  assert.equal(note.source_fetched_at, '2026-12-16T00:00:00.000Z');
+
+  const detail = JSON.parse(
+    await readFile(join(cwd, 'public', 'data', 'knowledge', `${note.id}.json`), 'utf8'),
+  );
+  assert.equal(detail.source_url, 'https://example.com/article');
+
+  const broken = index.notes.find((item) => item.id === intakeId('broken.md'));
+  assert.ok(broken, '坏 sidecar 不应影响笔记进入索引');
+  assert.equal(broken.source_url, undefined);
+});
+
 test('样例缺少任一必需来源或权利字段都必须失败', async (t) => {
   const buildKnowledge = await loadBuildKnowledge();
   for (const field of REQUIRED_SAMPLE_FIELDS) {

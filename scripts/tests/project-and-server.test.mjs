@@ -170,6 +170,16 @@ test('server.js 未设置 HOST 时仅监听 127.0.0.1，并提供首页与核心
     })).text();
     assert.match(appSource, /register\('\/experience'/, '经验库页面必须注册路由');
     assert.match(appSource, /path: '\/experience'/, '经验库必须出现在导航');
+
+    const ingestResponse = await fetch(`http://127.0.0.1:${port}/api/ingest-url`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ url: 'file:///tmp/secret.md' }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(ingestResponse.status, 400, '非法链接必须以 400 拒绝');
+    const ingestPayload = await ingestResponse.json();
+    assert.match(String(ingestPayload.error ?? ''), /http/i, '拒绝原因必须说明只支持 http/https');
   } catch (error) {
     error.message += `\n服务 stdout：${output.stdout}\n服务 stderr：${output.stderr}`;
     throw error;

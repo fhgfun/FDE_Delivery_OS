@@ -5,6 +5,7 @@ import { basename, extname, join, normalize, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { decodeVector, embedTexts, hybridScore, MODEL_ID } from './scripts/embeddings.mjs';
+import { fetchKnowledgeSource } from './scripts/knowledge-source.mjs';
 
 const PROJECT_ROOT = process.cwd();
 const ROOT = resolve(PROJECT_ROOT, 'public');
@@ -137,6 +138,30 @@ async function handleSemanticSearch(req, res) {
   }
 }
 
+// 文件或链接入库后统一重建，并让语义检索缓存失效。
+async function rebuildSiteData() {
+  const { stdout } = await execFileAsync(process.execPath, [join(PROJECT_ROOT, 'scripts', 'build-data.mjs')], {
+    cwd: PROJECT_ROOT,
+    timeout: 120000,
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  vectorCache = null;
+  vectorLoading = null;
+  return stdout.trim().split('\n').slice(-4);
+}
+
+function safeFileStem(raw, fallback) {
+  const cleaned = String(raw ?? '')
+    .normalize('NFKC')
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .slice(0, 60)
+    .trim();
+  return cleaned || fallback;
+}
+
 async function handleIngest(req, res) {
   const header = req.headers['x-file-name'];
   const rawName = Array.isArray(header) ? header[0] : header;
@@ -175,20 +200,87 @@ async function handleIngest(req, res) {
   const relative = `intake/${basename(target)}`;
 
   try {
-    const { stdout } = await execFileAsync(process.execPath, [join(PROJECT_ROOT, 'scripts', 'build-data.mjs')], {
-      cwd: PROJECT_ROOT,
-      timeout: 120000,
-      maxBuffer: 10 * 1024 * 1024,
-    });
-    vectorCache = null;
-    vectorLoading = null;
-    sendJson(res, 200, { ok: true, file: relative, build: stdout.trim().split('\n').slice(-4) });
+    const build = await rebuildSiteData();
+    sendJson(res, 200, { ok: true, file: relative, build });
   } catch (error) {
     sendJson(res, 500, {
       ok: false,
       error: '文件已保存，但知识库重建失败',
       detail: String(error.stderr || error.message).slice(-800),
       file: relative,
+    });
+  }
+}
+
+// 链接导入：只在本机服务端抓取，静态部署没有该接口。
+async function handleIngestUrl(req, res) {
+  let input;
+  try {
+    input = JSON.parse((await readBody(req, 8 * 1024)).toString('utf8'));
+  } catch {
+    sendJson(res, 400, { ok: false, error: '请求体不是有效 JSON' });
+    return;
+  }
+
+  const rawUrl = String(input?.url ?? '').trim();
+  if (!rawUrl) {
+    sendJson(res, 400, { ok: false, error: '请填写要导入的链接' });
+    return;
+  }
+
+  let source;
+  try {
+    source = await fetchKnowledgeSource(rawUrl);
+  } catch (error) {
+    sendJson(res, 400, { ok: false, error: error.message });
+    return;
+  }
+
+  const stem = safeFileStem(source.title, `link-${Date.now().toString(36)}`);
+  let target = join(INTAKE_DIR, `${stem}${source.extension}`);
+  if (existsSync(target)) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    target = join(INTAKE_DIR, `${stem}-${stamp}${source.extension}`);
+  }
+  const fileName = basename(target);
+  try {
+    await mkdir(INTAKE_DIR, { recursive: true });
+    await writeFile(target, Buffer.from(source.content, 'utf8'));
+    // 记录原始链接，构建时并入知识索引，便于回到出处核对。
+    await writeFile(
+      join(INTAKE_DIR, `${fileName}.source.json`),
+      `${JSON.stringify(
+        {
+          url: source.url,
+          title: source.title,
+          content_type: source.contentType,
+          fetched_at: source.fetchedAt,
+        },
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
+  } catch (error) {
+    sendJson(res, 500, {
+      ok: false,
+      error: '链接已抓取，但写入 intake/ 失败',
+      detail: String(error.message).slice(-400),
+    });
+    return;
+  }
+
+  const relative = `intake/${fileName}`;
+  try {
+    const build = await rebuildSiteData();
+    sendJson(res, 200, { ok: true, file: relative, title: source.title, source_url: source.url, build });
+  } catch (error) {
+    sendJson(res, 500, {
+      ok: false,
+      error: '链接内容已保存，但知识库重建失败',
+      detail: String(error.stderr || error.message).slice(-800),
+      file: relative,
+      source_url: source.url,
     });
   }
 }
@@ -269,6 +361,15 @@ createServer(async (req, res) => {
         return;
       }
       await handleIngest(req, res);
+      return;
+    }
+
+    if (path === '/api/ingest-url') {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { ok: false, error: '请使用 POST' });
+        return;
+      }
+      await handleIngestUrl(req, res);
       return;
     }
 

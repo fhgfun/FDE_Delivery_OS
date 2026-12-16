@@ -30,7 +30,7 @@
     "experience:review": "node scripts/experience-cli.mjs review",
     "experience:decide": "node scripts/experience-cli.mjs decide",
     "experience:outcome": "node scripts/experience-cli.mjs outcome",
-    "test:oss": "node --test scripts/tests/runtime.test.mjs scripts/tests/open-source-contract.test.mjs scripts/tests/knowledge.test.mjs scripts/tests/showcase.test.mjs scripts/tests/showcase-extended.test.mjs scripts/tests/project-and-server.test.mjs scripts/tests/experience.test.mjs scripts/tests/experience-outcome.test.mjs scripts/tests/experience-validity.test.mjs scripts/tests/experience-ranking.test.mjs scripts/tests/experience-transfer.test.mjs",
+    "test:oss": "node --test scripts/tests/runtime.test.mjs scripts/tests/open-source-contract.test.mjs scripts/tests/knowledge.test.mjs scripts/tests/knowledge-source.test.mjs scripts/tests/showcase.test.mjs scripts/tests/showcase-extended.test.mjs scripts/tests/project-and-server.test.mjs scripts/tests/experience.test.mjs scripts/tests/experience-outcome.test.mjs scripts/tests/experience-validity.test.mjs scripts/tests/experience-ranking.test.mjs scripts/tests/experience-transfer.test.mjs",
     "test:retrieval": "node scripts/check-runtime.mjs && node scripts/build-knowledge.mjs && node scripts/build-embeddings.mjs && node scripts/tests/real-retrieval.mjs"
   },
   "engines": {

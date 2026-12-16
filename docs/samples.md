@@ -77,4 +77,6 @@ npm start
 
 将有权处理的 `.html`、`.htm`、`.md` 或 `.txt` 文件直接放在 `intake/` 根目录，再运行 `npm run knowledge` 或完整 `npm run build:data`。原文件、生成笔记、索引、向量缓存和 `public/data/` 都默认被 Git 忽略，但仍会保留在本机并可能进入静态构建。
 
+也可以在知识库页面填写链接，由本地工作台服务端抓取后写入 `intake/`：只接受 `http/https`、HTML / Markdown / 纯文本，单次最大 5MB、15 秒超时，拒绝本机与内网地址并逐跳复验重定向。原始链接保存在同名 `.source.json` 旁车文件中，详情页会显示「打开原文」。静态 GitHub Pages 没有该接口，仅本地 `npm start` 可用。抓取内容同样需要确认你有权处理；遇到付费墙、登录页或站点条款限制时不要导入。
+
 intake ID 只取决于 NFKC 规范化后的文件基本名 SHA-256 前 10 位，前缀为 `u-`。它不受正文、文件顺序或其他新增笔记影响；重命名会改变 ID，碰撞会报错。请勿公开私人环境生成的 `public/data/`，并先阅读 [隐私说明](privacy.md) 与 [安全说明](security.md)。
