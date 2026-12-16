@@ -169,7 +169,7 @@ npm run test:retrieval  # 真实本地向量与实际 HTTP 检索验收
 
 `test:oss` 包含运行时版本测试和 `showcase-extended.test.mjs`，不会因为 mock 或静态快照通过而替代真实检索。`test:retrieval` 会先检查 Node.js 版本，再依次重建知识和嵌入并运行真实检索脚本，可能访问模型镜像；其 Top1、小节命中和原始响应只能以实际运行结果为准，不能由文档或其他测试推定。本地默认镜像为 `hf-mirror.com`，CI 中通过 `HF_ENDPOINT=https://huggingface.co` 覆盖，因为 GitHub runner 位于境外。
 
-CI 把真实检索拆成独立任务（Windows/macOS × Node.js 22，带模型缓存与一次重试）：它失败会让 CI 变红，但**不阻断 Pages 静态发布**——发布内容只由 lint、fixture、`test:oss` 和构建步骤把关。因此「Pages 已发布」不等于「真实检索已通过」，两者必须分别查看。
+CI 把真实检索拆成独立任务（Windows/macOS × Node.js 22，带模型缓存，任务超时 12 分钟）：它失败会让 CI 变红，但**不阻断 Pages 静态发布**——发布内容只由 lint、fixture、`test:oss` 和构建步骤把关。因此「Pages 已发布」不等于「真实检索已通过」，两者必须分别查看。
 
 数据变更至少运行 `npm run lint`、`npm run build:data` 和相关测试。贡献流程、测试先行要求与禁止提交内容见 [贡献指南](CONTRIBUTING.md)。
 

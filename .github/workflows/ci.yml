@@ -56,6 +56,7 @@ jobs:
     # 真实检索依赖下载本地嵌入模型，属于网络依赖型集成测试。
     # 它单独成任务：失败会让 CI 变红，但不阻断静态站点发布。
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -77,10 +78,10 @@ jobs:
         run: npm ci
       - name: Test real retrieval
         # 本地默认使用 hf-mirror.com（国内网络）；GitHub runner 在境外，改用官方端点下载模型。
-        # 失败后重试一次，避免镜像抖动导致假红。
+        # 不重试：整个任务有 12 分钟上限，失败应尽快暴露，而不是耗到 15 分钟才报。
         env:
           HF_ENDPOINT: https://huggingface.co
-        run: npm run test:retrieval || npm run test:retrieval
+        run: npm run test:retrieval
       - name: Upload test evidence
         uses: actions/upload-artifact@v4
         with:
