@@ -114,6 +114,8 @@ npm run experience:outcome -- --card <卡片 id> --engagement <项目 slug> --ve
 
 由于公开仓库只有一个虚构项目，而**来源项目不会推荐自己的经验**，对 `demo-xinglan-retail` 执行推荐会返回 0 条。想看效果可先 `npm run intake:new` 建一个空白项目，再对它执行推荐。
 
+工作台侧栏的**经验库**（`#/experience`）读取 `npm run build:data` 编译出的 `public/data/experiences.json`，只读展示卡片状态、有效期、审核信息、采纳留痕、效果回填与「推荐为空」的具体原因。页面不写 YAML：审核、采纳与回填仍然只能用上面的 CLI 命令完成。
+
 ## 用户数据与公开边界
 
 `.gitignore` 默认保护本地依赖、环境变量、实际 MCP 配置、原始材料、生成知识和用户项目：

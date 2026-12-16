@@ -6,11 +6,13 @@ import dashboard from './views/dashboard.js';
 import playbook from './views/playbook.js';
 import sourceView from './views/source.js';
 import knowledgeView from './views/knowledge.js';
+import experienceView from './views/experience.js';
 
 register('/', dashboard);
 register('/playbook', playbook);
 register('/source', sourceView);
 register('/knowledge', knowledgeView);
+register('/experience', experienceView);
 
 // 演示模块（调研/场景/数据/架构/验证/交付物中心/阶段详情）已从导航与路由收起，
 // 代码保留在 views/ 下，等对应数据结构进 YAML 后再接回。
@@ -26,6 +28,7 @@ const NAV = [
   {
     label: '沉淀',
     items: [
+      { path: '/experience', name: '经验库', icon: 'route' },
       { path: '/knowledge', name: '知识库', icon: 'book' },
       { path: '/playbook', name: '方法库', icon: 'book' },
     ],
