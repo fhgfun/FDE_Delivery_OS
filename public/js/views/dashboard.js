@@ -955,7 +955,8 @@ export default {
       ${focusCard(workspace, record)}
       ${kpis(workspace, record)}
       <div class="section">${actionCard(workspace, record)}</div>
-      ${show('flow') ? `<div class="section">${stageRail(workspace, record)}</div>${paired(gateCard(workspace, record, stage), show('risk') ? riskCard(workspace, record) : '')}` : ''}
+      ${show('flow') ? `<div class="section">${stageRail(workspace, record)}</div>` : ''}
+      ${paired(show('flow') ? gateCard(workspace, record, stage) : '', show('risk') ? riskCard(workspace, record) : '')}
       ${paired(show('admission') ? admissionCard(record) : '', show('acceptance') ? acceptanceCard(workspace, record) : '')}
       ${show('recent') ? `<div class="section">${recentCard(record)}</div>` : ''}
       ${show('eval') ? `<div class="section">${evalCard(workspace, record)}</div>` : ''}
