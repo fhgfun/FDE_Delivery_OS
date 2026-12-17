@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, stat, writeFile, mkdir, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { basename, extname, join, normalize, resolve } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -10,6 +10,7 @@ import { fetchKnowledgeSource } from './scripts/knowledge-source.mjs';
 const PROJECT_ROOT = process.cwd();
 const ROOT = resolve(PROJECT_ROOT, 'public');
 const INTAKE_DIR = resolve(PROJECT_ROOT, 'intake');
+const ENGAGEMENTS_DIR = resolve(PROJECT_ROOT, 'data', 'engagements');
 const VECTOR_FILE = resolve(ROOT, 'data', 'knowledge-vectors.json');
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -335,6 +336,49 @@ async function handleCreateEngagement(req, res) {
   }
 }
 
+// 删除项目：不硬删目录，整体移动到 data/engagements/.trash/ 下，随时可以搬回来。
+async function handleDeleteEngagement(req, res, slug) {
+  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(slug)) {
+    sendJson(res, 400, { ok: false, error: '项目标识不合法' });
+    return;
+  }
+
+  const engagementDir = join(ENGAGEMENTS_DIR, slug);
+  if (!existsSync(join(engagementDir, 'engagement.yaml'))) {
+    sendJson(res, 404, { ok: false, error: `没有找到项目 data/engagements/${slug}` });
+    return;
+  }
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const trashDir = join(ENGAGEMENTS_DIR, '.trash');
+  const moved = [];
+  try {
+    await mkdir(trashDir, { recursive: true });
+    await rename(engagementDir, join(trashDir, `${slug}-${stamp}`));
+    moved.push(`data/engagements/.trash/${slug}-${stamp}`);
+    const intakeDir = join(INTAKE_DIR, slug);
+    if (existsSync(intakeDir)) {
+      await rename(intakeDir, join(trashDir, `${slug}-${stamp}-intake`));
+      moved.push(`data/engagements/.trash/${slug}-${stamp}-intake`);
+    }
+  } catch (error) {
+    sendJson(res, 500, { ok: false, error: '移动项目目录失败', detail: String(error.message).slice(-400) });
+    return;
+  }
+
+  try {
+    const build = await rebuildSiteData();
+    sendJson(res, 200, { ok: true, id: `eng.${slug}`, moved_to: moved, build });
+  } catch (error) {
+    sendJson(res, 500, {
+      ok: false,
+      error: '项目已移入 .trash，但重建失败',
+      detail: String(error.stderr || error.message).slice(-800),
+      moved_to: moved,
+    });
+  }
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url || '/', `http://${req.headers.host}`);
@@ -352,6 +396,15 @@ createServer(async (req, res) => {
         return;
       }
       await handleCreateEngagement(req, res);
+      return;
+    }
+
+    if (path.startsWith('/api/engagements/')) {
+      if (req.method !== 'DELETE') {
+        sendJson(res, 405, { ok: false, error: '请使用 DELETE' });
+        return;
+      }
+      await handleDeleteEngagement(req, res, path.slice('/api/engagements/'.length));
       return;
     }
 

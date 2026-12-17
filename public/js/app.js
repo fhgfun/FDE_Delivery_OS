@@ -1,6 +1,6 @@
 import { subscribe } from './store.js';
 import { register, start, navigate, rerender } from './router.js';
-import { loadWorkspace, selectRecord, setActiveId, packStage, currentStageOf, stageGateStats } from './engagement.js';
+import { loadWorkspace, selectRecord, setActiveId, getActiveId, packStage, currentStageOf, stageGateStats } from './engagement.js';
 import { icon, esc, openDrawer, openModal, closeOverlay, toast } from './ui.js';
 import dashboard from './views/dashboard.js';
 import playbook from './views/playbook.js';
@@ -36,6 +36,22 @@ const NAV = [
 ];
 
 let workspace = null;
+
+// 静态部署只有只读文件，没有写接口；探测一次，决定新建/删除是否可用。
+let apiReady = null;
+
+function probeApi() {
+  if (apiReady !== null) return Promise.resolve(apiReady);
+  return fetch('/api/engagements', { method: 'GET', cache: 'no-store' })
+    .then((response) => {
+      apiReady = (response.headers.get('content-type') ?? '').includes('application/json');
+      return apiReady;
+    })
+    .catch(() => {
+      apiReady = false;
+      return false;
+    });
+}
 
 function setText(id, text) {
   const el = document.getElementById(id);
@@ -141,7 +157,18 @@ function syncChrome() {
 function syncProjectChrome() {
   if (!workspace) return;
   const record = selectRecord(workspace);
-  if (!record) return;
+  if (!record) {
+    setText('project-name', '还没有项目');
+    setText('project-sub', '本地服务下新建，或运行 intake:new');
+    setText('crumb-client', '—');
+    setText('side-stage-id', '阶段 — / —');
+    setText('side-stage-pct', '0%');
+    const emptyBar = document.getElementById('side-stage-bar');
+    if (emptyBar) emptyBar.style.width = '0%';
+    setText('side-stage-name', '没有可用的项目实例');
+    setText('stage-chip-text', '阶段 —');
+    return;
+  }
   const meta = record.engagement ?? {};
   const current = currentStageOf(workspace, record);
   const def = current ? packStage(workspace, current.id) : null;
@@ -162,6 +189,10 @@ function syncProjectChrome() {
   setText('stage-chip-text', `阶段 ${order} · ${def?.name ?? '—'}`);
 }
 
+function slugOfRecord(record) {
+  return String(record?.file ?? '').replace(/\\/g, '/').split('/')[2] ?? '';
+}
+
 function openProjectPicker() {
   dismissOnboard();
   if (!workspace) {
@@ -170,14 +201,21 @@ function openProjectPicker() {
   }
   const records = workspace.records ?? [];
   const active = selectRecord(workspace);
+  const readOnly = apiReady === false;
   const panel = openModal({
     title: '选择项目实例',
-    body: `<div class="palette"><div class="palette__list">
+    body: `<div class="palette">
+      ${
+        readOnly
+          ? `<div class="palette__note">${icon('lock', 13)}<span>当前是静态部署，只能浏览。新建与删除项目请在本地工作台（<code>npm start</code>）里操作。</span></div>`
+          : ''
+      }
+      <div class="palette__list">
       <button class="np-entry" data-new-project>
         <span class="np-entry__icon">${icon('plus', 18)}</span>
         <span class="np-entry__text">
           <strong>新建项目</strong>
-          <small>生成标准八阶段骨架，从空白开始</small>
+          <small>${readOnly ? '静态部署下不可用，需本地 npm start' : '生成标准八阶段骨架，从空白开始'}</small>
         </span>
         ${icon('chevronRight', 14)}
       </button>
@@ -187,16 +225,27 @@ function openProjectPicker() {
           const passed = (record.stages ?? []).filter((stage) => stage.status === 'passed').length;
           const total = (record.stages ?? []).length;
           const isActive = record.engagement?.id === active?.engagement?.id;
-          return `<button class="palette__item" data-engagement="${esc(meta.id ?? '')}">
-            <span class="palette__icon">${icon(isActive ? 'check' : 'file', 16)}</span>
-            <span>${esc(meta.name ?? meta.id)}</span>
-            <small>${esc(meta.client ?? '')} · ${passed}/${total} 阶段 · ${record.validation?.errors ?? 0} error${meta.is_demo ? ' · 示例' : ''}</small>
-          </button>`;
+          const slug = slugOfRecord(record);
+          return `<div class="palette__row">
+            <button class="palette__item" data-engagement="${esc(meta.id ?? '')}">
+              <span class="palette__icon">${icon(isActive ? 'check' : 'file', 16)}</span>
+              <span>${esc(meta.name ?? meta.id)}</span>
+              <small>${esc(meta.client ?? '')} · ${passed}/${total} 阶段 · ${record.validation?.errors ?? 0} error${meta.is_demo ? ' · 示例' : ''}</small>
+            </button>
+            <button class="palette__del" data-delete="${esc(slug)}" data-delete-name="${esc(meta.name ?? slug)}" title="删除项目" aria-label="删除项目">${icon('trash', 14)}</button>
+          </div>`;
         })
         .join('')}
+      ${records.length === 0 ? '<p class="palette__empty">还没有项目实例，先新建一个。</p>' : ''}
     </div></div>`,
   });
-  panel.querySelector('[data-new-project]').addEventListener('click', openNewProjectModal);
+  panel.querySelector('[data-new-project]').addEventListener('click', () => {
+    if (readOnly) {
+      toast('新建项目需要本地 npm start 服务，静态页面只读', 'warning');
+      return;
+    }
+    openNewProjectModal();
+  });
   panel.querySelectorAll('[data-engagement]').forEach((button) => {
     button.addEventListener('click', () => {
       setActiveId(button.dataset.engagement);
@@ -206,6 +255,68 @@ function openProjectPicker() {
       toast('已切换项目实例', 'success');
     });
   });
+  panel.querySelectorAll('[data-delete]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (readOnly) {
+        toast('删除项目需要本地 npm start 服务', 'warning');
+        return;
+      }
+      openDeleteModal(button.dataset.delete, button.dataset.deleteName ?? '');
+    });
+  });
+}
+
+// 删除项目：目录移到 .trash，可人工搬回；要求输入标识二次确认。
+function openDeleteModal(slug, name) {
+  const panel = openModal({
+    title: '删除项目实例',
+    body: `<p class="modal-copy">即将把 <strong>${esc(name || slug)}</strong> 移出工作台。</p>
+      <p class="del-target">data/engagements/${esc(slug)}</p>
+      <div class="del-warn">不会硬删文件：项目目录与 intake 材料会移到 <code>data/engagements/.trash/</code>，需要时搬回来即可。删除后会自动重新编译 public/data。</div>
+      <div class="np__field" style="margin-top:12px">
+        <label for="del-confirm">输入项目标识 <code>${esc(slug)}</code> 以确认</label>
+        <input id="del-confirm" class="input" autocomplete="off" placeholder="${esc(slug)}" />
+      </div>`,
+    footer: `<span class="np__error" id="del-error"></span>
+      <button class="btn btn--ghost" data-close="1">取消</button>
+      <button class="btn btn--danger" id="del-submit">${icon('trash', 15)} 确认删除</button>`,
+  });
+  const input = panel.querySelector('#del-confirm');
+  const error = panel.querySelector('#del-error');
+  const submit = panel.querySelector('#del-submit');
+
+  submit.addEventListener('click', async () => {
+    error.textContent = '';
+    if (input.value.trim() !== slug) {
+      error.textContent = '标识不一致，请重新输入';
+      input.focus();
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = '正在删除并重建…';
+    try {
+      const response = await fetch(`/api/engagements/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!contentType.includes('application/json')) throw new Error('删除项目需要在本地工作台服务下运行');
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || `删除失败：${response.status}`);
+
+      workspace = await loadWorkspace(true);
+      const stillThere = (workspace.records ?? []).some((record) => record.engagement?.id === result.id);
+      if (stillThere) throw new Error('目录已移动，但编译产物里仍能读到该项目，请检查 npm run build:data');
+      if (getActiveId() === result.id) setActiveId('');
+      closeOverlay();
+      syncProjectChrome();
+      rerender();
+      toast('项目已移入 data/engagements/.trash，可随时恢复', 'success');
+    } catch (exception) {
+      error.textContent = exception.message;
+      submit.disabled = false;
+      submit.innerHTML = `${icon('trash', 15)} 确认删除`;
+    }
+  });
+  input.focus();
 }
 
 function slugify(name) {
@@ -387,6 +498,10 @@ function openNewProjectModal() {
       if (!response.ok || !result.ok) throw new Error(result.error || `创建失败：${response.status}`);
 
       workspace = await loadWorkspace(true);
+      const created = (workspace.records ?? []).some((record) => record.engagement?.id === result.id);
+      if (!created) {
+        throw new Error(`目录已生成，但编译产物里没有 ${result.id}。请运行 npm run build:data 后重试，并检查 lint 是否报错。`);
+      }
       setActiveId(result.id);
       closeOverlay();
       syncProjectChrome();
@@ -510,6 +625,7 @@ function boot() {
   const app = document.getElementById('app');
   app.innerHTML = shell();
   syncChrome();
+  probeApi();
   start(document.getElementById('view'));
   subscribe(syncChrome);
   loadWorkspace()

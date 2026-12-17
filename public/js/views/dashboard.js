@@ -1,4 +1,4 @@
-import { icon, esc, badge, progressBar, toast, downloadFile } from '../ui.js';
+import { icon, esc, badge, progressBar, toast, downloadFile, openModal } from '../ui.js';
 import { rerender } from '../router.js';
 import {
   loadWorkspace,
@@ -8,7 +8,6 @@ import {
   currentStageOf,
   gateStats,
   stageGateStats,
-  metricOf,
 } from '../engagement.js';
 
 // 驾驶舱只读真实项目数据（data/engagements → public/data/engagements.json）。
@@ -66,9 +65,10 @@ function emptyCard() {
   </div></div>`;
 }
 
-function head(workspace, record) {
+function head(workspace, record, view) {
   const meta = record.engagement ?? {};
   const validation = record.validation ?? { errors: 0, warnings: 0 };
+  const hidden = SECTION_DEFS.filter((section) => !view.sections[section.id]).length;
   return `<div class="page-head">
     <div>
       <div class="eyebrow"><span class="eyebrow__line"></span> 交付项目 · 方法包 v${esc(meta.method_pack?.version ?? '—')}</div>
@@ -79,8 +79,324 @@ function head(workspace, record) {
       ${badge(`校验 ${validation.errors === 0 ? '通过' : `${validation.errors} 错误`}`, validation.errors === 0 ? 'green' : 'red')}
       ${validation.warnings ? badge(`${validation.warnings} 警示`, 'amber') : ''}
       ${meta.is_demo ? badge('示例数据', 'amber') : ''}
+      <button class="btn btn--ghost" data-dash-view>${icon('filter', 15)} 视图${hidden ? `<span class="dash-view__count">${hidden}</span>` : ''}</button>
       <button class="btn btn--ghost" id="export-pack">${icon('download', 15)} 导出交付包</button>
       <a class="btn btn--primary" href="#/source">查看事实源 ${icon('arrowUpRight', 14)}</a>
+    </div>
+  </div>`;
+}
+
+// ---------------- 视图设置 ----------------
+// 现场工程师关心的信息密度不同：默认只看「流程、阻塞、准入、验收、变化」，其余按需打开。
+const VIEW_KEY = 'fde.dash.view';
+const SECTION_DEFS = [
+  { id: 'flow', name: '流程与关卡', hint: '八阶段进度 + 当前阶段关卡清单' },
+  { id: 'risk', name: '风险与阻塞', hint: 'lint 警示、失败关卡、不可复算指标' },
+  { id: 'admission', name: '用例准入', hint: '是否 Agent 形态、能否开工' },
+  { id: 'acceptance', name: '验收契约', hint: '目标值、口径、锁定状态' },
+  { id: 'recent', name: '最近变化', hint: '证据 / 交付物 / 指标的最新时间' },
+  { id: 'eval', name: '版本化评测', hint: 'Recall、P95、失败聚类' },
+  { id: 'metric', name: '指标与复算', hint: '公式复算与快照出处' },
+  { id: 'deliverables', name: '交付物', hint: '交付物清单与更新人' },
+  { id: 'claims', name: '结论与出处', hint: '每条结论的原文引用' },
+];
+const DEFAULT_SECTIONS = {
+  flow: true,
+  risk: true,
+  admission: true,
+  acceptance: true,
+  recent: true,
+  eval: false,
+  metric: false,
+  deliverables: false,
+  claims: false,
+};
+
+function loadView() {
+  const fallback = { density: 'cozy', sections: { ...DEFAULT_SECTIONS } };
+  try {
+    const raw = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}');
+    return {
+      density: raw.density === 'compact' ? 'compact' : 'cozy',
+      sections: { ...DEFAULT_SECTIONS, ...(raw.sections ?? {}) },
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveView(view) {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+  } catch {
+    /* 存储不可用时本次会话内仍然生效 */
+  }
+}
+
+function viewModal(view, onToggle, onDensity) {
+  const panel = openViewModal(view);
+  panel.querySelectorAll('[data-sec]').forEach((input) => {
+    input.addEventListener('change', () => {
+      onToggle(input.dataset.sec, input.checked);
+      panel.querySelector(`[data-sec-row="${input.dataset.sec}"]`)?.classList.toggle('is-on', input.checked);
+    });
+  });
+  panel.querySelectorAll('[data-density]').forEach((button) => {
+    button.addEventListener('click', () => {
+      panel.querySelectorAll('[data-density]').forEach((other) => other.classList.toggle('is-active', other === button));
+      onDensity(button.dataset.density);
+    });
+  });
+  panel.querySelector('[data-view-reset]')?.addEventListener('click', () => {
+    panel.querySelectorAll('[data-sec]').forEach((input) => {
+      input.checked = DEFAULT_SECTIONS[input.dataset.sec] === true;
+      panel.querySelector(`[data-sec-row="${input.dataset.sec}"]`)?.classList.toggle('is-on', input.checked);
+      onToggle(input.dataset.sec, input.checked);
+    });
+    panel.querySelectorAll('[data-density]').forEach((button) => {
+      button.classList.toggle('is-active', button.dataset.density === 'cozy');
+    });
+    onDensity('cozy');
+  });
+}
+
+function openViewModal(view) {
+  const body = `
+    <p class="modal-copy">选择驾驶舱要显示的模块。设置只存在本机浏览器，换项目不丢。</p>
+    <div class="view-secs">
+      ${SECTION_DEFS.map(
+        (section) => `<label class="view-sec ${view.sections[section.id] ? 'is-on' : ''}" data-sec-row="${section.id}">
+          <input type="checkbox" data-sec="${section.id}" ${view.sections[section.id] ? 'checked' : ''} />
+          <span>
+            <span class="view-sec__name">${esc(section.name)}</span>
+            <span class="view-sec__hint">${esc(section.hint)}</span>
+          </span>
+        </label>`
+      ).join('')}
+    </div>
+    <div class="np__label" style="margin-top:14px">信息密度</div>
+    <div class="view-density">
+      <button class="view-density__btn ${view.density === 'cozy' ? 'is-active' : ''}" data-density="cozy">舒适</button>
+      <button class="view-density__btn ${view.density === 'compact' ? 'is-active' : ''}" data-density="compact">紧凑</button>
+    </div>`;
+  return openModal({
+    title: '驾驶舱视图',
+    body,
+    footer: `<button class="btn btn--ghost" data-view-reset>恢复默认</button><button class="btn btn--primary" data-close="1">完成</button>`,
+  });
+}
+
+// ---------------- 现场焦点 ----------------
+// 现场工程师最想掌握的三件事：现在在哪、卡在哪、下一道关卡要交什么。
+function collectBlockers(workspace, record) {
+  const items = [];
+  const validation = record.validation ?? { errors: 0, warnings: 0 };
+  if (validation.errors > 0) {
+    items.push({ level: '高', title: `${validation.errors} 个校验错误`, detail: 'lint 不通过时构建中断，页面数据会停在上一版' });
+  }
+  (record.stages ?? []).forEach((stage) => {
+    (stage.gates ?? [])
+      .filter((gate) => gate.status === 'failed')
+      .forEach((gate) => {
+        const def = gateDef(workspace, gate.gate_id);
+        items.push({
+          level: '高',
+          title: `关卡失败：${def?.label ?? gate.gate_id}`,
+          detail: `${packStage(workspace, stage.id)?.name ?? stage.id} · 需要重新补证`,
+        });
+      });
+  });
+  (record.metric_checks ?? [])
+    .filter((check) => !check.ok)
+    .forEach((check) => {
+      items.push({ level: '中', title: `${check.name} 不可复算`, detail: check.message || '报告值与方法包公式不一致' });
+    });
+  if (!record.acceptance) {
+    items.push({ level: '中', title: '验收契约未签认', detail: '诊断阶段通过前必须完成书面签认' });
+  } else if (!record.acceptance.locked_at) {
+    items.push({ level: '中', title: '验收契约未锁定', detail: '生产验证前锁定目标值，上线只做证据核对' });
+  }
+  const intake = record.use_case_intake;
+  if (!intake || intake.verdict === 'not_assessed') {
+    items.push({ level: '中', title: '用例准入未评定', detail: '还没判定是否 Agent 形态、是否具备开工条件' });
+  } else if (intake.verdict === 'reject') {
+    items.push({ level: '高', title: '准入结论：不建议做', detail: intake.assessed_at ? `评定于 ${intake.assessed_at}` : '需要与客户重新对齐' });
+  }
+  (intake?.gaps ?? [])
+    .filter((gap) => gap.status !== 'closed')
+    .forEach((gap) => {
+      items.push({ level: '中', title: `准入缺口：${gap.description ?? '未命名'}`, detail: `${gap.owner ?? '未指派'} · 目标 ${gap.due ?? '—'}` });
+    });
+  if ((record.evidence?.length ?? 0) === 0) {
+    items.push({ level: '低', title: '还没有登记证据', detail: 'evidence/index.yaml 为空，关卡无法被真正满足' });
+  }
+  (validation.findings ?? []).forEach((finding) => {
+    items.push({ level: '低', title: finding.message, detail: `${finding.rule_id} · ${finding.path}` });
+  });
+  const order = { 高: 0, 中: 1, 低: 2 };
+  return items.sort((left, right) => order[left.level] - order[right.level]);
+}
+
+function collectActions(workspace, record) {
+  const actions = [];
+  const slug = String(record.file ?? '').replace(/\\/g, '/').split('/')[2] ?? '';
+  const file = `data/engagements/${slug}/engagement.yaml`;
+  const intake = record.use_case_intake;
+  if (!intake || intake.verdict === 'not_assessed') {
+    actions.push({ title: '完成用例准入评定', why: '准入未评定，后面每个关卡的证据都缺依据', where: `${file} · use_case_intake` });
+  }
+  const current = currentStageOf(workspace, record);
+  (current?.gates ?? [])
+    .filter((gate) => gate.status === 'pending')
+    .slice(0, 3)
+    .forEach((gate) => {
+      const def = gateDef(workspace, gate.gate_id);
+      actions.push({
+        title: `补齐关卡：${def?.label ?? gate.gate_id}`,
+        why: `需要证据：${(def?.required_evidence ?? []).join('、') || '见方法包'}`,
+        where: 'evidence/index.yaml + stages[].gates',
+      });
+    });
+  if (!record.acceptance) {
+    actions.push({ title: '约定验收目标并写入 acceptance', why: '没有签认的目标值，验收阶段无法判定是否达标', where: `${file} · acceptance` });
+  }
+  const errors = record.validation?.errors ?? 0;
+  if (errors > 0) {
+    actions.push({ title: `修复 ${errors} 个 lint 错误`, why: '构建会被中断，页面数据停留在上一版', where: 'npm run lint' });
+  }
+  const broken = (record.metric_checks ?? []).filter((check) => !check.ok);
+  if (broken.length > 0) {
+    actions.push({ title: `复核 ${broken.length} 个不可复算指标`, why: broken.map((check) => check.name).join('、'), where: `${file} · metric_values` });
+  }
+  if ((record.artifacts?.length ?? 0) === 0) {
+    actions.push({ title: '登记第一份交付物', why: '交付物是阶段通过时可核对的产物', where: `${file} · artifacts` });
+  }
+  if (actions.length === 0) {
+    actions.push({ title: '推进到下一阶段', why: '当前阶段关卡已全部满足，可以进入下一阶段', where: file });
+  }
+  return actions;
+}
+
+function collectRecent(record) {
+  const items = [];
+  (record.evidence ?? []).forEach((item) => items.push({ date: item.captured_at, kind: '证据', text: item.title ?? item.id }));
+  (record.artifacts ?? []).forEach((item) => items.push({ date: item.updated_at, kind: '交付物', text: item.path }));
+  (record.claims ?? []).forEach((item) => items.push({ date: item.captured_at, kind: '结论', text: item.statement }));
+  (record.metric_values ?? []).forEach((item) => items.push({ date: item.captured_at, kind: '指标', text: item.metric }));
+  (record.evals?.runs ?? []).forEach((item) => items.push({ date: item.run?.started_at, kind: '评测', text: item.run?.id }));
+  return items
+    .filter((item) => item.date && item.text)
+    .sort((left, right) => String(right.date).localeCompare(String(left.date)))
+    .slice(0, 6);
+}
+
+function focusCard(workspace, record) {
+  const current = currentStageOf(workspace, record);
+  const def = current ? packStage(workspace, current.id) : null;
+  const stats = current ? stageGateStats(current) : { passed: 0, total: 0, percent: 0 };
+  const pending = (current?.gates ?? []).filter((gate) => gate.status === 'pending');
+  const nextGate = pending[0] ? gateDef(workspace, pending[0].gate_id) : null;
+  const blockers = collectBlockers(workspace, record);
+  const high = blockers.filter((item) => item.level === '高').length;
+  const outputNames = new Map((workspace.pack?.artifact_types ?? []).map((type) => [type.id, type.name]));
+  const outputs = (def?.outputs ?? []).map((id) => outputNames.get(id) ?? id);
+
+  return `<div class="focus">
+    <div class="focus__cell">
+      <div class="focus__label">现在在哪</div>
+      <div class="focus__title">${String(def?.order ?? '—').padStart(2, '0')} · ${esc(def?.name ?? current?.id ?? '—')}</div>
+      <div class="focus__meter">${progressBar(stats.percent, stats.percent === 100 ? 'green' : 'ink', 5)}<span>${stats.passed}/${stats.total} 关卡</span></div>
+      <p class="focus__note">${esc(def?.objective ?? '方法包未提供本阶段目标')}</p>
+      ${outputs.length ? `<p class="focus__ev">本阶段应交：${esc(outputs.join(' · '))}</p>` : ''}
+    </div>
+    <div class="focus__cell">
+      <div class="focus__label">卡在哪</div>
+      <div class="focus__title">${blockers.length === 0 ? '没有阻塞' : `${blockers.length} 项待处理`}${high ? ` · ${high} 项高优先` : ''}</div>
+      ${
+        blockers.length === 0
+          ? '<p class="focus__note">校验通过、指标可复算、契约与准入都已登记。</p>'
+          : `<div class="focus__list">
+              ${blockers
+                .slice(0, 3)
+                .map(
+                  (item) => `<div class="focus__item">
+                    <span class="risk-item__level risk-item__level--${item.level === '高' ? '高' : item.level === '中' ? '中' : '低'}">${esc(item.level)}</span>
+                    <span>${esc(item.title)}</span>
+                  </div>`
+                )
+                .join('')}
+            </div>
+            ${blockers.length > 3 ? `<p class="focus__ev">另有 ${blockers.length - 3} 项见「风险与阻塞」</p>` : ''}`
+      }
+    </div>
+    <div class="focus__cell">
+      <div class="focus__label">下一道关卡</div>
+      <div class="focus__title">${nextGate ? esc(nextGate.label) : '当前阶段关卡已满足'}</div>
+      ${
+        nextGate
+          ? `<p class="focus__ev">需要证据：${esc((nextGate.required_evidence ?? []).join('、') || '见方法包')}</p>
+             <p class="focus__note">本阶段还有 ${pending.length} 道关卡待完成，共 ${stats.total} 道。</p>`
+          : '<p class="focus__note">可以推进到下一阶段：在 engagement.yaml 里把阶段状态改为 passed，再跑 lint + build:data。</p>'
+      }
+    </div>
+  </div>`;
+}
+
+function actionCard(workspace, record) {
+  const actions = collectActions(workspace, record);
+  return `<div class="card">
+    <div class="card__head">
+      <div>
+        <div class="card__title">${icon('sparkles', 16)} 下一步动作</div>
+        <div class="card__sub">按当前数据推出来的待办，改完 YAML 再跑 <code>npm run lint &amp;&amp; npm run build:data</code></div>
+      </div>
+      ${badge(`${actions.length} 项`, actions.length > 0 ? 'amber' : 'green')}
+    </div>
+    <div class="card__body">
+      <div class="action-list">
+        ${actions
+          .map(
+            (action, index) => `<div class="action-item">
+              <span class="action-item__idx">${index + 1}</span>
+              <div class="action-item__body">
+                <div class="action-item__title">${esc(action.title)}</div>
+                <p class="action-item__why">${esc(action.why)}</p>
+                <div class="action-item__where">${esc(action.where)}</div>
+              </div>
+            </div>`
+          )
+          .join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function recentCard(record) {
+  const items = collectRecent(record);
+  return `<div class="card">
+    <div class="card__head">
+      <div>
+        <div class="card__title">${icon('clock', 16)} 最近变化</div>
+        <div class="card__sub">按日期倒序，取自证据、结论、指标、交付物与评测记录</div>
+      </div>
+      ${badge(`${items.length} 条`, 'neutral')}
+    </div>
+    <div class="card__body">
+      ${
+        items.length === 0
+          ? '<p class="source-muted">还没有带日期的记录。登记证据后这里会出现时间线。</p>'
+          : `<div class="recent-list">
+              ${items
+                .map(
+                  (item) => `<div class="recent-item">
+                    <span class="recent-item__date">${esc(String(item.date).slice(0, 10))}</span>
+                    ${badge(item.kind, 'neutral')}
+                    <span class="recent-item__text">${esc(item.text)}</span>
+                  </div>`
+                )
+                .join('')}
+            </div>`
+      }
     </div>
   </div>`;
 }
@@ -90,9 +406,9 @@ function kpis(workspace, record) {
   const currentDef = current ? packStage(workspace, current.id) : null;
   const totalStages = workspace.pack?.stages?.length ?? record.stages?.length ?? 0;
   const gates = gateStats(record);
-  const roi = metricOf(record, 'metric.roi');
-  const benefit = metricOf(record, 'metric.benefit');
-  const investment = metricOf(record, 'metric.investment');
+  const blockers = collectBlockers(workspace, record);
+  const highCount = blockers.filter((item) => item.level === '高').length;
+  const blockerTone = highCount > 0 ? 'red' : blockers.length > 0 ? 'amber' : 'green';
   return `<div class="kpis">
     <div class="kpi">
       <div class="kpi__top"><span class="kpi__label">当前阶段</span><span class="kpi__icon">${icon('flow', 14)}</span></div>
@@ -100,20 +416,20 @@ function kpis(workspace, record) {
       <div class="kpi__meta">${esc(currentDef?.name ?? current?.id ?? '—')}</div>
     </div>
     <div class="kpi">
-      <div class="kpi__top"><span class="kpi__label">整体进度</span><span class="kpi__icon">${icon('chart', 14)}</span></div>
+      <div class="kpi__top"><span class="kpi__label">关卡通过</span><span class="kpi__icon">${icon('chart', 14)}</span></div>
       <div class="kpi__value">${gates.percent}<small>%</small></div>
       <div class="kpi__bar">${progressBar(gates.percent, 'ink', 5)}</div>
-      <div class="kpi__meta"><strong>${gates.passed}/${gates.total}</strong> 关卡通过</div>
+      <div class="kpi__meta"><strong>${gates.passed}/${gates.total}</strong> 关卡已满足</div>
     </div>
     <div class="kpi">
-      <div class="kpi__top"><span class="kpi__label">交付物</span><span class="kpi__icon">${icon('file', 14)}</span></div>
-      <div class="kpi__value">${record.artifacts?.length ?? 0}<small> 项</small></div>
-      <div class="kpi__meta">证据 ${record.evidence?.length ?? 0} 条 · 结论 ${record.claims?.length ?? 0} 条</div>
+      <div class="kpi__top"><span class="kpi__label">证据与产物</span><span class="kpi__icon">${icon('file', 14)}</span></div>
+      <div class="kpi__value">${record.evidence?.length ?? 0}<small> 条证据</small></div>
+      <div class="kpi__meta">交付物 ${record.artifacts?.length ?? 0} 项 · 结论 ${record.claims?.length ?? 0} 条</div>
     </div>
     <div class="kpi">
-      <div class="kpi__top"><span class="kpi__label">首个场景 ROI</span><span class="kpi__icon">${icon('target', 14)}</span></div>
-      <div class="kpi__value">${roi ? roi.value : '—'}<small>${roi ? '%' : ''}</small></div>
-      <div class="kpi__meta">${roi ? `年收益 ${benefit?.value ?? '—'} 万 · 投入 ${investment?.value ?? '—'} 万` : '还没有 ROI 测算'}</div>
+      <div class="kpi__top"><span class="kpi__label">阻塞项</span><span class="kpi__icon">${icon('alert', 14)}</span></div>
+      <div class="kpi__value">${blockers.length}<small> 项</small></div>
+      <div class="kpi__meta">${blockers.length === 0 ? '校验、指标、契约都没有问题' : badge(blockerTone === 'red' ? `${highCount} 项高优先` : '需要处理', blockerTone)}</div>
     </div>
   </div>`;
 }
@@ -433,18 +749,13 @@ function gateCard(workspace, record, stage) {
   </div>`;
 }
 
-function riskCard(record) {
-  const findings = record.validation?.findings ?? [];
-  const failedMetrics = (record.metric_checks ?? []).filter((check) => !check.ok);
-  const items = [
-    ...findings.map((finding) => ({ title: finding.message, meta: `${finding.rule_id} · ${finding.path}` })),
-    ...failedMetrics.map((check) => ({ title: `${check.name} 不可复算`, meta: check.message || '报告值与公式不一致' })),
-  ];
+function riskCard(workspace, record) {
+  const items = collectBlockers(workspace, record);
   return `<div class="card">
     <div class="card__head">
       <div>
         <div class="card__title">${icon('alert', 16)} 风险与阻塞</div>
-        <div class="card__sub">${items.length} 项待关注 · 来自 lint 校验与指标复算</div>
+        <div class="card__sub">${items.length} 项待关注 · 来自 lint 校验、关卡状态、指标复算与契约登记</div>
       </div>
       ${items.length ? badge(`${items.length} 项`, 'amber') : badge('无阻塞', 'green')}
     </div>
@@ -455,8 +766,8 @@ function riskCard(record) {
           : items
               .map(
                 (item) => `<div class="risk-item">
-                  <span class="risk-item__level risk-item__level--中">中</span>
-                  <div class="risk-item__text">${esc(item.title)}<p>${esc(item.meta)}</p></div>
+                  <span class="risk-item__level risk-item__level--${esc(item.level)}">${esc(item.level)}</span>
+                  <div class="risk-item__text">${esc(item.title)}<p>${esc(item.detail)}</p></div>
                 </div>`
               )
               .join('')
@@ -614,6 +925,12 @@ function exportPack(workspace, record) {
   toast('交付包已导出为 Markdown', 'success');
 }
 
+function paired(primary, secondary) {
+  if (primary && secondary) return `<div class="section split--even split">${primary}${secondary}</div>`;
+  if (primary) return `<div class="section">${primary}</div>`;
+  return secondary ? `<div class="section">${secondary}</div>` : '';
+}
+
 export default {
   title: '交付驾驶舱',
   render() {
@@ -628,16 +945,23 @@ export default {
     const record = selectRecord(workspace);
     if (!record) return emptyCard();
 
+    const view = loadView();
+    const show = (id) => view.sections[id] === true;
     const current = currentStageOf(workspace, record);
     const stage = (record.stages ?? []).find((item) => item.id === selectedStageId) ?? current;
 
-    return `${head(workspace, record)}${kpis(workspace, record)}
-      <div class="section split--even split">${admissionCard(record)}${acceptanceCard(workspace, record)}</div>
-      ${stageRail(workspace, record)}
-      <div class="section">${evalCard(workspace, record)}</div>
-      <div class="section split">${gateCard(workspace, record, stage)}${riskCard(record)}</div>
-      <div class="section split--even split">${metricCard(workspace, record)}${deliverablesCard(workspace, record)}</div>
-      <div class="section">${claimsCard(record)}</div>`;
+    return `<div class="dash ${view.density === 'compact' ? 'dash--compact' : ''}">
+      ${head(workspace, record, view)}
+      ${focusCard(workspace, record)}
+      ${kpis(workspace, record)}
+      <div class="section">${actionCard(workspace, record)}</div>
+      ${show('flow') ? `<div class="section">${stageRail(workspace, record)}</div>${paired(gateCard(workspace, record, stage), show('risk') ? riskCard(workspace, record) : '')}` : ''}
+      ${paired(show('admission') ? admissionCard(record) : '', show('acceptance') ? acceptanceCard(workspace, record) : '')}
+      ${show('recent') ? `<div class="section">${recentCard(record)}</div>` : ''}
+      ${show('eval') ? `<div class="section">${evalCard(workspace, record)}</div>` : ''}
+      ${paired(show('metric') ? metricCard(workspace, record) : '', show('deliverables') ? deliverablesCard(workspace, record) : '')}
+      ${show('claims') ? `<div class="section">${claimsCard(record)}</div>` : ''}
+    </div>`;
   },
   mount(root) {
     root.querySelector('[data-dash-retry]')?.addEventListener('click', () => {
@@ -649,6 +973,22 @@ export default {
         selectedStageId = button.dataset.stage;
         rerender();
       });
+    });
+    root.querySelector('[data-dash-view]')?.addEventListener('click', () => {
+      const view = loadView();
+      viewModal(
+        view,
+        (id, on) => {
+          view.sections[id] = on;
+          saveView(view);
+          rerender();
+        },
+        (density) => {
+          view.density = density;
+          saveView(view);
+          rerender();
+        }
+      );
     });
     const record = state.workspace ? selectRecord(state.workspace) : null;
     root.querySelector('#export-pack')?.addEventListener('click', () => {
