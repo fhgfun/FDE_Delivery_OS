@@ -19,6 +19,15 @@
 
 最小路径：线上[在线工作台](https://fhgfun.github.io/FDE_Delivery_OS/)看界面 → 本地 `npm install && npm start` 看完整能力 → 读 [样例与导览](docs/samples.md) 用十分钟走一遍架空项目。
 
+### 界面预览
+
+截图取自公开演示站（虚构项目 `XX零售集团`）：
+
+| 交付驾驶舱 | 经验库 |
+| --- | --- |
+| ![交付驾驶舱](docs/assets/dashboard.png) | ![经验库](docs/assets/experience.png) |
+
+截图里的「指标已过期」「3 项阻碍」是虚构项目时间点固定导致的结果，属于演示数据的预期表现，用来展示系统如何拦截过期证据，不是故障。
 
 产品定位、用户与范围见 [产品需求](docs/prd.md)；信息架构、数据契约、接口与验收口径见 [技术规格](docs/spec.md)。
 
