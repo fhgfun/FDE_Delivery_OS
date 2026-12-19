@@ -185,7 +185,7 @@ node scripts/build-showcase.mjs --engagement demo-xinglan-retail --audience publ
 虚构 demo（`demo-xinglan-retail`）的**公众受众页**已随 CI 发布到 GitHub Pages：
 
 - 展示页：<https://fhgfun.github.io/FDE_Delivery_OS/showcase/>
-- 早期独立站点（保留）：<https://fhgfun.github.io/fde-showcase/>
+- 早期独立站点（已归档，只读保留）：<https://fhgfun.github.io/fde-showcase/>
 
 该站点只包含 `public` 受众内容；客户受众页不对外发布，需要时以静态包单独交付。站点没有访问控制，可能被搜索引擎收录，因此只适合放虚构或已脱敏的内容。
 
