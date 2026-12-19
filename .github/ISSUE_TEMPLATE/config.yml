@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用与架构文档
+    url: https://github.com/fhgfun/FDE_Delivery_OS/tree/main/docs
+    about: 先看产品需求、技术规格、隐私与安全说明，再判断是否为缺陷
+  - name: 在线演示（只读）
+    url: https://fhgfun.github.io/FDE_Delivery_OS/
+    about: 静态版本只能浏览，上传、新建/删除项目和语义检索需要本地运行
+  - name: 安全问题
+    url: https://github.com/fhgfun/FDE_Delivery_OS/security/advisories/new
+    about: 请走私密报告通道，不要在公开 Issue 中披露可利用细节

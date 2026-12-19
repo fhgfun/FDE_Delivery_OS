@@ -1,0 +1,46 @@
+name: 功能建议
+description: 提出新能力或改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先说明**现场场景**，再说想要的能力。这个项目优先解决“交付过程可核查”，不是堆功能。
+        若建议涉及真实客户信息，请改写成虚构场景。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 场景与现状
+      description: 你在什么情况下卡住了？现在只能怎么绕？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望能力
+      description: 希望它输入什么、输出什么，怎么判断做对了
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 你考虑过哪些替代做法？为什么不够
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影响范围
+      options:
+        - 只影响界面展示
+        - 需要新增数据结构或校验规则
+        - 需要改动本地服务或脚本
+        - 不确定
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意按 CONTRIBUTING.md 提交 PR

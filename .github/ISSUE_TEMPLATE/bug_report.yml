@@ -1,0 +1,60 @@
+name: 缺陷报告
+description: 报告可复现的问题（请使用虚构数据）
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请确认：只用**虚构或已脱敏**内容，不要贴真实客户材料、密钥或个人信息。
+        安全问题请走 **Security → Report a vulnerability**，不要开公开 Issue。
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 出问题的位置
+      options:
+        - 本地工作台（npm start）
+        - GitHub Pages 在线演示
+        - 命令行脚本（lint / build / intake / experience / showcase）
+        - CI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本与提交
+      description: 例如 main@e3dec84，或本地 git describe 结果
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: 操作系统与 Node.js 版本（本项目支持 Node.js 20 / 22）
+      placeholder: Windows 11 + Node.js 22.17.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 运行 npm start
+        2. 打开 /#/knowledge
+        3. 从链接导入某个页面
+        4. 看到报错 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 贴报错时可以保留堆栈，但请先删掉本机绝对路径与真实项目名
+    validations:
+      required: true

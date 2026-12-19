@@ -40,6 +40,25 @@ function sendJson(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
+// 跨站写请求防护：浏览器发起的状态变更请求一定带 Origin，只放行本机页面。
+// 用 curl、脚本或测试调用时不带 Origin，仍按原逻辑处理。
+function guardWriteRequest(req, res) {
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let hostname = '';
+  try {
+    hostname = new URL(origin).hostname;
+  } catch {
+    hostname = '';
+  }
+  if (LOOPBACK_HOSTS.has(hostname)) return true;
+  sendJson(res, 403, { ok: false, error: '只接受本机页面发起的写请求' });
+  return false;
+}
+
 async function readBody(req, limit = 20 * 1024 * 1024) {
   const chunks = [];
   let size = 0;
@@ -381,6 +400,7 @@ async function handleDeleteEngagement(req, res, slug) {
 
 createServer(async (req, res) => {
   try {
+    if (!guardWriteRequest(req, res)) return;
     const url = new URL(req.url || '/', `http://${req.headers.host}`);
     let path = decodeURIComponent(url.pathname);
     if (path === '/') path = '/index.html';

@@ -57,3 +57,24 @@ npm run test:oss
 ## 提交说明
 
 说明变更动机、涉及的数据或信任边界、新增测试、实际执行过的命令与结果，以及未执行的验收。作者和许可信息保持为 Fang Honggang / MIT；第三方来源权利不因本仓库 MIT 许可而改变。
+
+## 提 PR 的完整流程
+
+1. **先开 Issue**（缺陷或功能），用虚构或已脱敏内容描述场景，避免在公开讨论里出现真实客户信息。
+2. **从 `main` 拉分支**：`git checkout -b fix/<简述>` 或 `feat/<简述>`，不要直接向 `main` 推送。
+3. **本地跑完门禁**：
+
+   ```bash
+   npm ci
+   npm run lint
+   npm run test:oss
+   npm run build:data
+   ```
+
+   改动 `server.js` 或 `public/` 时再执行 `npm start` 手工点一遍相关页面；改动检索相关代码时另外执行 `npm run test:retrieval`（会下载模型）。
+4. **填 PR 模板**：`.github/PULL_REQUEST_TEMPLATE.md` 的检查项要逐条勾选，未执行的验收要写明“未执行”及原因，不要默认勾选。
+5. **等 CI**：`CI` 工作流会在 Windows / macOS × Node.js 20 / 22 上跑 lint、fixture、`test:oss`、构建与展示；真实检索是独立任务，失败会让 CI 变红但不影响 Pages 发布（PR 不会触发发布）。
+6. **合并后由 CI 自动发 Pages**：只有推到 `main` 才会部署静态站，PR 分支不会。
+
+审查时会优先看：是否有测试先行、是否引入真实数据或密钥、是否让关卡状态可以绕过证据变成“已通过”、是否把 `client` 受众内容带进公开包。任何一条不满足都会被要求修改，不接受“先合再补”。
+

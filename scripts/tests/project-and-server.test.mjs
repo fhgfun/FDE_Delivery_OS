@@ -180,6 +180,24 @@ test('server.js 未设置 HOST 时仅监听 127.0.0.1，并提供首页与核心
     assert.equal(ingestResponse.status, 400, '非法链接必须以 400 拒绝');
     const ingestPayload = await ingestResponse.json();
     assert.match(String(ingestPayload.error ?? ''), /http/i, '拒绝原因必须说明只支持 http/https');
+
+    const crossSite = await fetch(`http://127.0.0.1:${port}/api/ingest-url`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://example.invalid' },
+      body: JSON.stringify({ url: 'https://example.com' }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(crossSite.status, 403, '跨站写请求必须以 403 拒绝');
+    const crossSitePayload = await crossSite.json();
+    assert.match(String(crossSitePayload.error ?? ''), /本机/, '拒绝原因必须说明只接受本机页面');
+
+    const loopbackOrigin = await fetch(`http://127.0.0.1:${port}/api/ingest-url`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}` },
+      body: JSON.stringify({ url: 'file:///tmp/secret.md' }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    assert.equal(loopbackOrigin.status, 400, '本机页面的写请求仍应进入原有校验');
   } catch (error) {
     error.message += `\n服务 stdout：${output.stdout}\n服务 stderr：${output.stderr}`;
     throw error;

@@ -169,6 +169,8 @@ taxonomy: { groups: [...] }
 | POST | `/api/ingest-url` | 链接导入：抓取正文写入 `intake/`，并写 `<文件>.source.json` 记录出处 | 是 |
 | GET | `/api/semantic-search?q=&k=` | 语义检索；`q` 至少 2 字符，`k` 1–30 | 是 |
 
+所有非 `GET`/`HEAD` 请求先经过跨站写请求守卫：带 `Origin` 且主机不是 `127.0.0.1`、`localhost`、`::1` 时返回 `403 {ok:false,error:"只接受本机页面发起的写请求"}`；不带 `Origin` 的脚本调用不受影响。该守卫只防浏览器跨站触发，不提供认证。
+
 ### 6.1 新建项目
 
 1. 服务端校验 `name`、`client` 非空，`slug` 匹配 `^[a-z0-9][a-z0-9-]{1,60}$`。
