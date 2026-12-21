@@ -185,6 +185,27 @@ taxonomy: { groups: [...] }
 3. 重建后返回 `200 {ok, id, moved_to[], build[]}`；重建失败返回 500，并明确告知目录已移动。
 4. 前端要求输入 slug 二次确认；删除成功后重拉数据、校验该项目已消失、清空 `fde-active-engagement`（若删的是当前项目）、刷新外壳与页面。
 
+### 6.3 文件夹采集器
+
+`scripts/collector-folder.mjs`，通过 `npm run collect:folder` 调用。它是"材料搬运"，不是判定入口：只把用户指定目录里的文本文件增量复制进 `intake/`，不写证据索引、不改关卡状态。
+
+| 参数 | 说明 |
+| --- | --- |
+| `--root <目录>` | 必填，扫描根目录；不存在时退出码 1 |
+| `--slug <项目>` | 可选，目标文件名前缀 |
+| `--once` / `--watch` | 单次扫描（默认）/ 驻留监听（递归 `fs.watch` + 800ms 防抖） |
+| `--dry-run` | 只打印计划，不写盘、不改状态 |
+| `--max-bytes <n>` | 单文件上限，默认 5MB |
+
+契约：
+
+1. 只处理 `.html`、`.htm`、`.md`、`.txt`；跳过隐藏文件与隐藏目录、`.git`、`node_modules`、`.cache`、`dist`、`public`、`__pycache__`、`.venv` 以及符号链接。
+2. 真实路径（`realpath`）必须位于根目录内，越界文件跳过。
+3. 目标文件名 = `<slug>--<安全文件名>-<相对路径 sha256 前 8 位><扩展名>`，落在 `intake/` 根目录。知识构建对 `intake/` 文件使用 `u-<文件名哈希>` 作为笔记 id，因此同一文件的多次覆盖不会改变笔记 id。
+4. 同一相对路径内容变化时原地覆盖；已同步状态记录在 `.cache/collector-folder.json`（键为 `根目录::相对路径`）。
+5. 每个目标旁写 `<目标名>.source.json`，字段 `source_kind=folder`、`relative_path`、`slug`、`title`、`fetched_at`、`sha256`、`bytes`；知识构建只消费 `title` 与 `fetched_at`。
+6. 采集器不得写 `data/engagements/<slug>/evidence/index.yaml`，不得修改 `gate.status`。
+
 ## 7. 校验与构建流水线
 
 `npm run lint` → `scripts/lint.mjs --all`；`npm run build:data` → `scripts/build-data.mjs`：
