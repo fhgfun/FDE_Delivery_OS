@@ -110,6 +110,25 @@ npm run build:data      # 完整校验、知识构建和增量向量构建
 
 正负向 fixture、评测命令与发布证据要求见 [测试与发布验收](docs/testing.md)。
 
+## 文件夹同步（可选）
+
+材料如果本来就在某个目录里，可以用采集器一次性或持续同步进 `intake/`，省掉逐个上传。它只搬运文件和记录出处，**不写证据索引、不改关卡状态**。
+
+```bash
+# 先看会同步哪些文件（不写盘）
+npm run collect:folder -- --root ./materials/my-project --slug my-project --dry-run
+
+# 扫描一次
+npm run collect:folder -- --root ./materials/my-project --slug my-project
+
+# 驻留监听，目录变化时增量同步（Ctrl+C 退出）
+npm run collect:folder -- --root ./materials/my-project --slug my-project --watch
+```
+
+规则：只收 `.html/.htm/.md/.txt`（单文件默认 5MB）；跳过隐藏文件与隐藏目录、依赖目录与符号链接；校验真实路径不越出根目录；同一文件内容变化时原地覆盖，不重复堆积；每个文件旁写 `.source.json` 记录相对路径、摘要与采集时间。同步后运行 `npm run build:data` 重建知识库。
+
+边界：采集器不判断材料属于哪个项目或阶段，归类与判定仍要人改 YAML 完成。消息机器人同步（飞书 / 企业微信）等未实现方向记录在 [backlog](docs/backlog.md)。
+
 ## 示例经验卡与推荐
 
 `data/experiences/cards.yaml` 提供三张**合成示例经验卡**，用于理解经验闭环的 schema、校验规则和推荐机制。它们全部标记 `demo: true`，来源为虚构项目 `demo-xinglan-retail`，不代表任何真实客户项目或真实业务收益。
